@@ -6,10 +6,11 @@ import { localEnv } from '../scripts/local.mjs'
 import { roles } from '../common/permissions.js'
 import { obj, InputError, containsCredential } from '../common/input.js'
 import { defaults } from '../common/profile.js'
-import { layouts } from '../common/layout.js'
+import { layouts, selectedLayout } from '../common/layout.js'
 import { normalizeLayout, normalizeProfile } from '../common/workspace.js'
-import { digest, issueAgent, random, rotateOwner, grantInput } from './auth.mjs'
-import { configuration, loopback } from './config.mjs'
+import { digest, issueAgent, writeOwner, rotateOwner, grantInput, setupStep } from './auth.mjs'
+import { approveRequest } from './pairing.mjs'
+import { configuration, loopback, loadLocalSettings } from './config.mjs'
 import { canonical, inside, privatePath, readAgentFile, writeNew } from './private-files.mjs'
 import { root, expect, CommandError, child, metadata } from './cli-support.mjs'
 
@@ -23,8 +24,7 @@ export const container =
 export function configured() {
   let cfg
   try {
-    const envPath = join(root, '.env')
-    if (process.env.ORBIT_IGNORE_DOTENV !== '1' && existsSync(envPath)) process.loadEnvFile(envPath)
+    loadLocalSettings()
     cfg = configuration()
   } catch {
     throw new CommandError(
@@ -90,9 +90,24 @@ function fresh(sql) {
     )
   )
 }
+function layoutName(layout) {
+  const dashboard = selectedLayout('dashboard', layout.dashboard)
+  return dashboard && selectedLayout('feed', layout.feed) === dashboard ? dashboard : 'custom'
+}
+function storedLayout(sql) {
+  const value = sql.prepare("SELECT payload FROM orbit_widgets WHERE name='layout'").get()?.payload
+  if (!value) return 'default'
+  try {
+    return layoutName(normalizeLayout(JSON.parse(value)))
+  } catch {
+    return 'custom'
+  }
+}
 function outputState(sql) {
   return {
     owner: ownerState(sql) ? 'configured' : 'pending',
+    browserSetup: setupStep(sql) === 'browser',
+    layout: storedLayout(sql),
     state: marked(sql) ? 'prepared' : ownerState(sql) ? 'existing' : fresh(sql) ? 'empty' : 'unmanaged',
   }
 }
@@ -226,7 +241,7 @@ export function checkBuild() {
     Object.keys(metadata.dependencies).every((name) =>
       existsSync(join(root, 'node_modules', name, 'package.json')),
     )
-  return { built, dependencies, container }
+  return { built, dependencies, container, buildAction: built ? 'reuse' : 'build' }
 }
 export function prepareRuntime() {
   const initial = checkBuild()
@@ -282,11 +297,17 @@ function transaction(sql, run) {
     throw error
   }
 }
-export function plan(cfg, state, opts) {
+export function plan(cfg, state, opts, settings) {
   assertUsable(state)
   const fresh = ['new', 'empty'].includes(state.state)
   const eligible = fresh || (state.state === 'prepared' && state.owner === 'pending')
   const requested = opts['owner-key-file']
+  expect(
+    !(requested && opts['owner-browser']),
+    'INVALID_ARGUMENTS',
+    'Choose either --owner-browser or --owner-key-file.',
+  )
+  const browser = eligible && !requested && !!(state.browserSetup || opts['owner-browser'])
   if (requested && eligible) {
     const dest = privatePath(requested, cfg.data)
     expect(
@@ -299,22 +320,33 @@ export function plan(cfg, state, opts) {
   return {
     runtime,
     workspace: state,
+    layout: {
+      requested: layoutName(settings.layout),
+      effective: fresh ? layoutName(settings.layout) : state.layout,
+      action: fresh ? 'apply' : 'preserve',
+    },
     actions: [
       ...(!runtime.dependencies ? ['install-dependencies'] : []),
       ...(!runtime.built ? ['build'] : []),
       ...(fresh ? ['initialize', 'apply-preferences'] : ['preserve-workspace']),
+      ...(browser && !state.browserSetup ? ['enable-browser-setup'] : []),
       ...(requested && eligible ? ['write-owner-file'] : []),
     ],
     origin: cfg.origin,
     mcp: cfg.origin + '/mcp',
     externalServices: { modelConfigured: !!cfg.ai, githubConfigured: !!cfg.github },
-    ownerStep:
-      eligible && !requested ? 'private-terminal' : requested && eligible ? 'private-file' : 'none',
+    ownerStep: !eligible
+      ? 'none'
+      : requested
+        ? 'private-file'
+        : browser
+          ? 'browser'
+          : 'private-terminal',
   }
 }
 export function provision(cfg, settings, opts) {
   const before = inspect(cfg)
-  plan(cfg, before, opts)
+  plan(cfg, before, opts, settings)
   prepareRuntime()
   // Recheck because another installer could have completed during a build.
   assertUsable(inspect(cfg))
@@ -333,11 +365,12 @@ export function provision(cfg, settings, opts) {
       }
       const current = outputState(sql)
       assertUsable(current)
+      if (opts['owner-browser'] && !ownerState(sql) && marked(sql))
+        sql.prepare("INSERT OR IGNORE INTO orbit_meta(key,value) VALUES('setup:browser','1')").run()
       let written = false
       if (opts['owner-key-file'] && !ownerState(sql) && marked(sql)) {
         const dest = privatePath(opts['owner-key-file'], cfg.data)
-        const token = 'orb_owner_' + random()
-        sql.prepare("INSERT INTO credentials VALUES('owner',?)").run(digest(token))
+        const token = writeOwner(sql)
         save(dest.path, token)
         written = true
       }
@@ -348,7 +381,44 @@ export function provision(cfg, settings, opts) {
         ownerFileCreated: written,
         workspace: outputState(sql),
         start: container ? 'docker compose up -d' : 'npm start',
-        ownerStep: written ? 'private-file' : !ownerState(sql) ? 'private-terminal' : 'none',
+        ownerStep: written
+          ? 'private-file'
+          : ownerState(sql)
+            ? 'none'
+            : setupStep(sql) === 'browser'
+              ? 'browser'
+              : 'private-terminal',
+      }
+    })
+  } finally {
+    backend.close()
+  }
+}
+export function pairing(cfg, action, code) {
+  const state = inspect(cfg)
+  expect(
+    state.state === 'prepared' && state.browserSetup && state.owner === 'pending',
+    'OWNER_STATE',
+    'This workspace is not awaiting a browser handoff.',
+  )
+  const backend = localEnv(cfg.data)
+  try {
+    return transaction(backend.sql, () => {
+      const sql = backend.sql
+      if (action === 'approve-owner') return approveRequest(sql, cfg, code)
+      expect(
+        action === 'cancel-pairing' && setupStep(sql) === 'browser',
+        'OWNER_STATE',
+        'No pending browser setup.',
+      )
+      sql.exec(
+        "DELETE FROM grants WHERE type IN ('owner-request','owner-approved');DELETE FROM orbit_meta WHERE key='setup:browser';",
+      )
+      return {
+        origin: cfg.origin,
+        owner: 'pending',
+        ownerStep: 'private-terminal',
+        browserSetup: false,
       }
     })
   } finally {

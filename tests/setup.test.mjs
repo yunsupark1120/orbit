@@ -14,6 +14,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempDisposableSync,
+  readdirSync,
   readFileSync,
   statSync,
   symlinkSync,
@@ -77,6 +78,12 @@ test('Plan validates the public example without creating any files or exposing p
   const f = isolated(t)
   const plan = f.cli(['plan', '--config', 'examples/setup.json'])
   assert.equal(plan.workspace.state, 'new')
+  assert.equal(plan.target.dataDirectory, f.store)
+  assert.equal(plan.target.host, '127.0.0.1')
+  assert.equal(plan.target.port, 4242)
+  assert.equal(plan.target.access, 'host-only')
+  assert.deepEqual(plan.layout, { requested: 'reading', effective: 'reading', action: 'apply' })
+  assert.equal(plan.runtime.buildAction, 'reuse')
   assert.ok(plan.actions.includes('apply-preferences'))
   const doc = JSON.parse(readFileSync('docs/setup.schema.json', 'utf8'))
   const help = f.cli(['help'])
@@ -137,6 +144,11 @@ test('Setup applies the owner’s preferences once and preserves edits, keys and
   db.prepare("UPDATE orbit_meta SET value=? WHERE key='profile'").run(
     JSON.stringify({ ...profile(), name: 'Owner chose this' }),
   )
+  assert.deepEqual(f.cli(['plan', '--layout', 'projects']).layout, {
+    requested: 'projects',
+    effective: 'reading',
+    action: 'preserve',
+  })
   assert.equal(f.cli(['setup', '--layout', 'projects']).preferencesApplied, false)
   assert.equal(profile().name, 'Owner chose this')
   assert.deepEqual(layout().feed, layouts.reading.feed)
@@ -229,15 +241,15 @@ test(
     assert.equal(db.prepare('SELECT count(*) n FROM agents WHERE revoked IS NULL').get().n, 0)
   },
 )
-async function start(f) {
+async function start(f, flags = [], externalOrigin) {
   const portServer = createServer().listen(0, '127.0.0.1')
   await once(portServer, 'listening')
   const port = String(portServer.address().port)
   portServer.close()
   await once(portServer, 'close')
   const origin = 'http://127.0.0.1:' + port
-  Object.assign(f.env, { ORBIT_PORT: port, ORBIT_ORIGIN: origin })
-  const server = spawn(process.execPath, [script, 'up', '--layout', 'projects'], {
+  Object.assign(f.env, { ORBIT_PORT: port, ORBIT_ORIGIN: externalOrigin || origin })
+  const server = spawn(process.execPath, [script, 'up', '--layout', 'projects', ...flags], {
     env: f.env,
     stdio: ['ignore', 'pipe', 'pipe'],
   })
@@ -247,6 +259,9 @@ async function start(f) {
     const welcome = JSON.parse(line)
     assert.equal(welcome.listening, true, JSON.stringify(welcome))
     assert.ok(!line.includes('orb_owner_'))
+    assert.equal(welcome.verification.checkedVia, 'listener')
+    assert.equal(welcome.verification.httpStatus, 200)
+    assert.equal(welcome.verification.agentChecked, false)
     return { server, origin }
   } catch (e) {
     server.kill('SIGTERM')
@@ -260,9 +275,15 @@ test(
     const f = isolated(t)
     const { server, origin } = await start(f)
     try {
-      assert.equal(f.cli(['verify']).ready, false)
+      const pending = f.cli(['verify'])
+      assert.equal(pending.ready, false)
+      assert.equal(pending.ownerStep, 'private-terminal')
+      assert.equal(pending.handoff.ownerCommand, 'npm run owner')
+      assert.match(pending.handoff.message, /Other devices/)
+      assert.equal(f.cli(['verify', '--listener']).checkedVia, 'listener')
+      f.cli(['verify', '--listener', '--url', origin], undefined, 'INVALID_ARGUMENTS')
       const login = await fetch(origin)
-      assert.equal(login.status, 503)
+      assert.equal(login.status, 200)
       assert.match(await login.text(), /npm run owner/)
       f.cli(['setup', '--owner-key-file', f.owner])
       const secret = readFileSync(f.owner, 'utf8').trim()
@@ -330,6 +351,26 @@ test(
     }
   },
 )
+test('A private proxy installation checks its listener separately and does not send an agent credential', async (t) => {
+  const f = isolated(t)
+  const { server } = await start(f, ['--owner-browser'], 'https://private.example')
+  try {
+    const info = f.cli(['verify', '--listener'])
+    assert.equal(info.checkedVia, 'listener')
+    assert.equal(info.handoff.access, 'https')
+    assert.match(info.handoff.message, /internal listener/)
+    assert.equal(info.origin, 'https://private.example')
+    assert.equal(info.ownerStep, 'browser')
+    assert.equal(info.agentChecked, false)
+    f.cli(['verify', '--listener', '--agent-file', f.agent], undefined, 'INVALID_ARGUMENTS')
+    assert.equal(f.cli(['doctor']).readyToStart, false)
+  } finally {
+    if (server.exitCode === null) {
+      server.kill('SIGTERM')
+      await once(server, 'exit')
+    }
+  }
+})
 test('Verification rejects a redirect or a different login service and does not forward requests', async (t) => {
   const requests = []
   const server = httpServer((req, res) => {
@@ -359,6 +400,8 @@ test('A busy port leaves the existing listener alone and the prepared workspace 
   t.after(() => server.close())
   f.env.ORBIT_PORT = String(server.address().port)
   f.env.ORBIT_ORIGIN = 'http://127.0.0.1:' + server.address().port
+  assert.equal(f.cli(['plan']).target.portState, 'occupied')
+  assert.equal(f.cli(['doctor']).next, 'verify-existing-listener')
   f.cli(['up', '--layout', 'reports'], undefined, 'PORT_IN_USE')
   assert.equal(server.listening, true)
   assert.equal(f.cli(['doctor']).workspace.owner, 'pending')
@@ -391,3 +434,126 @@ test(
     assert.equal(plan.origin, origin)
   },
 )
+
+test('A disposable trial ignores the operator environment, removes temporary data and never starts an installation', (t) => {
+  const f = isolated(t)
+  const dir = join(f.dir, 'isolated')
+  mkdirSync(dir)
+  Object.assign(f.env, {
+    TMPDIR: dir,
+    TEMP: dir,
+    TMP: dir,
+    ORBIT_ORIGIN: 'https://invalid.example/private',
+    ORBIT_AI_URL: 'unsupported',
+    ORBIT_PORT: 'invalid',
+  })
+  const result = f.cli(['trial'])
+  assert.ok(result.temporary && !result.installed && !result.listening && !result.ownerCreated)
+  assert.equal(result.httpStatus, 200)
+  assert.deepEqual(result.checks, ['owner-gate', 'oauth-discovery', 'mcp-authentication'])
+  assert.deepEqual(readdirSync(dir), [])
+  assert.ok(!existsSync(f.store))
+  f.cli(['trial', '--owner-key-file', f.owner], undefined, 'INVALID_ARGUMENTS')
+})
+test('Browser approval is opt-in, tied to one browser and expires without creating an owner', async (t) => {
+  const f = isolated(t)
+  f.cli(['plan', '--owner-browser', '--owner-key-file', f.owner], undefined, 'INVALID_ARGUMENTS')
+  f.cli(['approve-owner', '--code', 'FFFF-FFFF-FFFF'], undefined, 'OWNER_STATE')
+  assert.ok(!existsSync(f.store))
+  const { server, origin } = await start(f)
+  t.after(async () => {
+    if (server.exitCode === null) {
+      server.kill('SIGTERM')
+      await once(server, 'exit')
+    }
+  })
+  const post = (path, cookie = '', site = origin) =>
+    fetch(origin + '/auth/setup/' + path, {
+      method: 'POST',
+      headers: { origin: site, cookie },
+      body: new URLSearchParams(),
+      redirect: 'manual',
+    })
+  const request = async (cookie) => {
+    const res = await post('request', cookie)
+    assert.equal(res.status, 200)
+    const html = await res.text()
+    assert.ok(!html.includes('orb_owner_'))
+    const code = html.match(/[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{4}/)?.[0]
+    assert.ok(code)
+    const header = res.headers.get('set-cookie')
+    if (!cookie) assert.ok(header.includes('HttpOnly') && header.includes('SameSite=Strict'))
+    return { code, cookie: header?.split(';')[0] || cookie }
+  }
+  const approve = (code, error) => f.cli(['approve-owner', '--code', code], undefined, error)
+  assert.equal((await post('request')).status, 409)
+  assert.equal(f.cli(['setup', '--owner-browser']).ownerStep, 'browser')
+  assert.equal(f.cli(['setup']).ownerStep, 'browser')
+  const info = f.cli(['verify'])
+  assert.equal(info.ownerStep, 'browser')
+  assert.ok(!info.ready)
+  assert.match(info.handoff.message, /Get setup code/)
+  assert.equal((await post('request', '', 'https://other.example')).status, 403)
+  const first = await request()
+  const db = f.sql()
+  const data = JSON.stringify(db.prepare('SELECT * FROM grants').all())
+  assert.ok(
+    !data.includes(first.code.replaceAll('-', '')) && !data.includes(first.cookie.split('.')[1]),
+  )
+  assert.equal((await request(first.cookie)).code, first.code)
+  assert.match(await (await post('finish', first.cookie)).text(), /Waiting for/)
+  assert.equal(db.prepare('SELECT count(*) n FROM credentials').get().n, 0)
+  approve('bad', 'SETUP_CODE')
+  const original = f.env.ORBIT_ORIGIN
+  f.env.ORBIT_ORIGIN = 'https://elsewhere.example'
+  approve(first.code, 'SETUP_CODE')
+  f.env.ORBIT_ORIGIN = original
+  db.prepare('UPDATE grants SET expires=0').run()
+  approve(first.code, 'SETUP_CODE')
+  assert.equal((await post('finish', first.cookie)).status, 409)
+  const canceled = await request()
+  approve(canceled.code)
+  assert.equal(f.cli(['cancel-pairing']).browserSetup, false)
+  assert.equal((await post('finish', canceled.cookie)).status, 409)
+  assert.equal(f.cli(['setup', '--owner-browser']).ownerStep, 'browser')
+  approve(canceled.code, 'SETUP_CODE')
+  const a = await request(),
+    b = await request()
+  assert.equal(approve(a.code).owner, 'pending')
+  assert.ok(approve(a.code.toLowerCase()).approved)
+  approve(b.code, 'APPROVAL_PENDING')
+  assert.equal((await post('finish')).status, 409)
+  assert.equal((await post('finish', a.cookie, 'https://other.example')).status, 403)
+  assert.match(await (await post('finish', b.cookie)).text(), /Waiting for/)
+  assert.equal(f.cli(['verify']).ready, false)
+  const winner = await post('finish', a.cookie)
+  assert.equal(winner.status, 200)
+  assert.match(winner.headers.get('cache-control'), /no-store/)
+  const key = (await winner.text()).match(/orb_owner_[\w-]{43}/)?.[0]
+  assert.ok(key)
+  const cookies = winner.headers.getSetCookie()
+  assert.ok(cookies.some((c) => c.includes('Max-Age=0')))
+  const login = cookies.find((c) => c.startsWith('orbit-local='))?.split(';')[0]
+  assert.ok(login)
+  const api = async (cookie) => (await fetch(origin + '/api/agents', { headers: { cookie } })).status
+  assert.equal(await api(login), 200)
+  assert.equal(await api(b.cookie), 401)
+  assert.equal((await post('finish', a.cookie)).status, 409)
+  assert.equal((await post('request')).status, 409)
+  assert.equal(db.prepare('SELECT count(*) n FROM grants').get().n, 0)
+  assert.equal(db.prepare('SELECT count(*) n FROM agents').get().n, 0)
+  assert.equal(f.cli(['setup', '--owner-browser']).ownerStep, 'none')
+  approve(a.code, 'OWNER_STATE')
+  assert.equal(f.cli(['verify']).ready, true)
+  assert.equal(
+    (
+      await fetch(origin + '/auth/login', {
+        method: 'POST',
+        headers: { origin },
+        redirect: 'manual',
+        body: new URLSearchParams({ secret: key }),
+      })
+    ).status,
+    303,
+  )
+})

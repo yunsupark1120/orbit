@@ -8,7 +8,7 @@ import { command, child, expect, flags, root } from '../server/cli-support.mjs'
 const areas = [
   [
     'setup',
-    /^(server\/(provision|private-files|cli-support|verify)|scripts\/(orbit|stdio)|examples\/setup|docs\/setup|tests\/setup)/,
+    /^(server\/(provision|private-files|cli-support|verify|pairing|installation|trial)|scripts\/(orbit|stdio)|examples\/setup|docs\/setup|tests\/(setup|first-run))/,
     ['setup', 'http', 'access'],
     'docs/setup.md',
   ],
@@ -83,7 +83,7 @@ export function planFor(paths, all = false, requested) {
     all ||
     (!!requested && !['docs', 'contributing'].includes(requested)) ||
     paths.some((path) =>
-      /^(common\/|web\/|public\/|server\/|worker\/|drizzle\/|scripts\/(orbit|stdio|build)|tests\/browser|package(-lock)?\.json)/.test(
+      /^(common\/|web\/|public\/|server\/|worker\/|drizzle\/|scripts\/(orbit|stdio|build)|tests\/(browser|first-run)|package(-lock)?\.json)/.test(
         path,
       ),
     )

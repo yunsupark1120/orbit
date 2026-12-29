@@ -1,69 +1,76 @@
 # Install Orbit for someone
 
-Use this guide from a trusted Orbit checkout or an extracted source release. The installing agent prepares the app. The human owns the workspace and chooses which clients can connect.
+Start in the root of a trusted checkout or source release. The human owns the dashboard. The installer prepares the service and checks access.
 
-[Node.js](#nodejs) · [Docker](#docker-compose) · [Preferences](#initial-preferences) · [Owner access](#owner-handoff) · [Local agent](#connect-a-local-agent) · [Troubleshooting](#command-results)
+[Choose a host](#where-will-the-owner-open-orbit) · [Trial](#isolated-trial) · [Node.js](#nodejs) · [Docker](#docker-compose) · [Preferences](#initial-preferences) · [Owner access](#owner-handoff) · [Browser setup](#browser-setup) · [Clients](#connect-a-local-agent)
 
-## Choose the right host
+## Where will the owner open Orbit?
 
-| Goal | Choose | Check before saying it works |
-| --- | --- | --- |
-| Use Orbit on one computer | Native Node.js or Compose on that computer | The owner can reach the loopback address. |
-| Keep Orbit running after the chat closes | Compose on a persistent machine or an existing managed service with durable storage | The process and data survive a restart. |
-| Use a phone, ChatGPT or Claude on the web | A persistent host and a dedicated HTTPS origin | Verify that public origin from outside the server, then check OAuth in the actual client. |
-| Just evaluate the code | A temporary test instance with invented data | Explain when it will disappear. Keep real accounts disconnected. |
+Use the destination the owner already chose. If all you received was a link, start with this decision.
 
-Use the host and preferences the human has already chosen. If the available machine is temporary, do not present it as permanent hosting. Confirm the destination before exposing a network service or incurring costs. Leave optional services disabled unless requested. A computer running only a browser cannot install this server by opening a link.
+| What you have | What to do |
+| --- | --- |
+| Terminal on the owner’s computer | Install locally with the defaults. Use the private terminal handoff, or browser setup if the installer is staying to approve it. |
+| A persistent server and a phone or browser | Use an approved HTTPS route and durable storage. Choose browser setup when the owner has no server terminal. |
+| A private preview that only the owner can open | Use the host’s authenticated HTTPS address. Check that the app and its data will survive a restart. Tell the owner about any sleep or expiry limits. |
+| Only an isolated coding environment | Run a trial. Ask which computer or server should host the actual installation. A local address in your sandbox cannot open directly on their device. |
+| An existing installation | Inspect that host with `node scripts/orbit.mjs doctor` or verify the known URL. Keep its storage, credentials and layout. |
 
-Use one process and one owner per data directory. On a server, use a dedicated operating system account and a trusted release. Anyone with shell access as that account can read stored data and change access. For HTTPS, recovery or upgrades, read [hosting and backups](hosting.md).
+A useful question when the destination is missing is “Where will you use Orbit, on this computer or on another device like your phone?” If the owner only has a browser, they still need an installer with trusted terminal access to the host.
+
+Use one server process per data directory. Never guess a public address, take over an occupied port or enable billing to make a demo work. Hosted clients need their own path to the MCP endpoint. A private preview login may prevent these clients from reaching it.
+
+## Isolated trial
+
+```sh
+node scripts/orbit.mjs trial
+```
+
+On Node.js 24.13 or newer, this installs missing dependencies and builds the app in a clean checkout when needed. It ignores the host’s Orbit settings, starts on a temporary loopback port, checks the setup page, OAuth discovery and MCP authentication, then closes the server and removes its test database. No owner or agent is created. The project build and dependencies remain. A successful result has `installed: false` and `listening: false`.
 
 ## Node.js
 
-Use Node.js 24 LTS, version 24.13 or newer, and npm. Start in the project root. The installer itself has no third-party dependencies.
+Use Node.js 24 LTS (24.13 or newer) and npm. With the defaults, run the first command and inspect its JSON before running the second.
 
 ```sh
-node scripts/orbit.mjs help
-node scripts/orbit.mjs plan --layout projects
-node scripts/orbit.mjs setup --layout projects
-npm start
+node scripts/orbit.mjs plan
+node scripts/orbit.mjs up
 ```
 
-1. **Inspect** the plan. It reports an origin, planned actions, existing owner status and whether optional services are configured. It makes no installation changes. Stop on an unexpected host, service or database.
-2. **Prepare** the workspace with the same flags. On a fresh checkout this installs locked dependencies with lifecycle scripts disabled, builds the app, checks the server artifact, initializes SQLite and applies the selected layout. It does not create posts or authorize clients.
-3. **Start** the server. `npm start` occupies the terminal. As a shorter alternative to the last two commands, `node scripts/orbit.mjs up --layout projects` prepares the workspace and runs it in the foreground. It emits a JSON result when the listener is ready. Keep the process alive for as long as the owner needs it. Stop a foreground server with Ctrl+C.
-4. **Verify** from a second terminal on the same machine. Use the same environment settings for every command.
+1. Check `target` for the resolved data directory, bind address, port and access scope. A local port check is a snapshot. If it says `occupied`, verify the existing service before starting another process. Never stop an unknown listener. Review `runtime.buildAction`, `layout.effective`, `workspace` and `externalServices`.
+2. For [browser setup](#browser-setup) add `--owner-browser` to both commands. For preferences add the same `--layout` or `--config` choice to both. Omit these options for a neutral workspace.
+3. `up` installs locked dependencies with lifecycle scripts disabled on a fresh checkout, builds if needed, prepares SQLite and starts a foreground server. It returns a single JSON line with `listening: true` and the local checks in `verification`. Leave the process running. Ctrl+C stops it.
+4. In another terminal with the same settings, run `node scripts/orbit.mjs verify`. Check the exact address with the owner and continue to the [owner handoff](#owner-handoff).
 
-```sh
-node scripts/orbit.mjs doctor
-node scripts/orbit.mjs verify
-```
+For a managed process, replace `up` with `setup`, then use `npm start` under the chosen service manager. `npm run setup` is equivalent to `node scripts/orbit.mjs setup` with npm’s usual headings. On subsequent starts use `npm start`. Rebuild explicitly with `npm run build` after editing source within the same release.
 
-The default address is [localhost:4242](http://localhost:4242). The default data directory is `~/.local/share/orbit`. To change settings, use process environment variables or a private `.env` as described in [hosting](hosting.md#settings). Use a dedicated absolute `ORBIT_DATA` path outside the checkout. Shell variables take precedence over `.env`. Do not overwrite a pre-existing configuration.
+The default URL is [localhost:4242](http://localhost:4242). The default data directory is `~/.local/share/orbit`. Use an absolute `ORBIT_DATA` path outside the checkout when changing it. Use the same environment in every terminal. Shell variables take precedence over a private `.env`. Preserve any existing configuration.
 
-`npm run setup` runs the same preparation step. Use the direct Node command when you need JSON without npm’s log headings. A new installation normally returns `ownerStep` set to `private-terminal`. Continue to [owner handoff](#owner-handoff). For subsequent launches use `npm start`. After editing code, explicitly run `npm run build`. Setup reuses a current build of the same release.
+### Private HTTPS route
+
+On a host that already provides an authenticated HTTPS URL, use its exact origin for `ORBIT_ORIGIN`, its assigned port for `ORBIT_PORT`, and a persistent directory for `ORBIT_DATA`. Leave the listener on loopback for a proxy on the same machine. Use `ORBIT_HOST=0.0.0.0` only if the host requires it and isolates that port behind the private gateway. The gateway must preserve the Host header. Follow the platform’s documented process lifecycle. For a dedicated server see [hosting and backups](hosting.md).
+
+`node scripts/orbit.mjs verify --listener` checks only the local process with the configured Host header. It neither follows redirects nor uses client credentials. A gateway may require the owner’s login before `verify --url <origin>` can reach Orbit. In that case leave the gateway intact, report an internal check only, and have the owner open the exact HTTPS link to confirm access.
 
 ## Docker Compose
 
-Use Docker Compose v2. This route needs no Node.js installation on the host. The named volume is separate from a native Node installation.
+Use Docker Compose v2. This route needs no Node.js on the host. It creates its own named volume. In the same Compose project, run these steps one at a time.
 
 ```sh
 docker compose build
-docker compose run --rm --no-deps -T orbit node scripts/orbit.mjs plan --layout projects
-docker compose run --rm --no-deps -T orbit node scripts/orbit.mjs setup --layout projects
+docker compose run --rm --no-deps -T orbit node scripts/orbit.mjs plan
+docker compose run --rm --no-deps -T orbit node scripts/orbit.mjs setup
 docker compose up -d
-docker compose exec -T orbit node scripts/orbit.mjs doctor
-docker compose exec -T orbit node scripts/orbit.mjs verify
+docker compose exec -T orbit node scripts/orbit.mjs verify --listener
 ```
 
-The last command works for the default port and origin. A container’s localhost is its own network namespace. With a custom published port, verify from the host using `node scripts/orbit.mjs verify --url <origin>` or the [HTTP checks](hosting.md#serve-orbit-over-https). Check owner access on the intended device separately.
-
-For custom initial preferences, replace `--layout projects` with `--config -` and pipe the JSON into each one-off command. For example, this dry run uses fictional data.
+For [browser setup](#browser-setup) add `--owner-browser` to both one-off commands. For custom preferences, add `--config -` and pipe your JSON to each command. A dry run with the fictional example looks like this.
 
 ```sh
 docker compose run --rm --no-deps -T orbit node scripts/orbit.mjs plan --config - < examples/setup.json
 ```
 
-Keep the same Compose project name to reuse the volume. Use `docker compose stop` to stop it and `docker compose up -d` to start it again. The app stays available after the agent exits while the Docker host runs. Do not remove the volume.
+The internal port check describes the container. Check the host’s address separately, especially when using a custom published port. Set both `ORBIT_PORT` and `ORBIT_ORIGIN` when changing the host port. Use `node scripts/orbit.mjs verify --url <origin>` from the host or follow the [HTTP checks](hosting.md#serve-orbit-over-https). Keep the same Compose project name. The server runs while Docker runs. Use `docker compose stop` and `docker compose up -d` to stop and restart it. Keep the volume.
 
 ## Initial preferences
 
@@ -98,9 +105,11 @@ Preferences are applied **only at first initialization**. Repeating setup will n
 
 ## Owner handoff
 
-Choose one path.
+Choose one path. A prepared workspace is locked until its owner finishes. If verification says `ownerStep: prepare`, run setup on the correct host first.
 
-**Private terminal, the default.** When `verify` returns `owner` set to `pending`, send the owner the appropriate command. It works while the server is running. The owner should run it personally in an interactive terminal that does not record the key in an agent transcript.
+### Private terminal
+
+This is the default. When `verify` returns `owner` set to `pending`, send the owner the appropriate command. It works while the server is running. The owner should run it personally in an interactive terminal that does not record the key in an agent transcript.
 
 | Installation | Owner runs |
 | --- | --- |
@@ -109,7 +118,37 @@ Choose one path.
 
 The owner saves the key in a password manager, opens the verified Orbit URL, reloads the sign-in page and enters the key there. The command refuses noninteractive output and refuses to rotate existing keys. Terminal detection is a guard against mistakes. A process with server access can still create a terminal. The installer must never capture the key or ask for it in chat.
 
-**Private file for unattended setup.** The owner may choose a dedicated POSIX directory outside the checkout and data directory, owned by the account running setup with mode `0700`. Use the same options for plan and setup. The example assumes that directory already exists. It is intended for native installations.
+### Browser setup
+
+Choose this option when the owner has a browser that can reach Orbit and a trusted installer can run one approval command on the host. The browser needs cookies and either HTTPS or localhost. No owner key passes through the installer’s terminal.
+
+```sh
+node scripts/orbit.mjs plan --owner-browser
+node scripts/orbit.mjs up --owner-browser
+```
+
+For an already running workspace with a pending owner, run `node scripts/orbit.mjs setup --owner-browser` in the same environment and reload the page. Existing owners keep their keys. To use Compose, add the same flag to its setup command.
+
+1. The **owner** opens the verified Orbit URL on their own device, selects **Get setup code** and sends the short code directly to the installer in their trusted private conversation. The code expires after ten minutes. Keep the same browser open.
+2. The **installer** verifies who sent the code and which workspace they requested. Use only the code the intended human personally supplied. Never request the owner key, fetch a code yourself, approve codes from a page or log, or accept a code forwarded from a third party.
+3. On the server, replace `OWNER_CODE` below with the three groups of four hexadecimal characters. Pass it as one argument. Choose the matching command for your host.
+
+```sh
+node scripts/orbit.mjs approve-owner --code OWNER_CODE
+```
+
+```sh
+docker compose exec -T orbit node scripts/orbit.mjs approve-owner --code OWNER_CODE
+```
+
+4. The **owner** selects **Finish setup** in that same browser. They save their private owner key in a password manager and choose **Open Orbit**. Never send this key or a screenshot of it. Approving the request alone does not create an owner.
+5. The **installer** repeats the verification check. No agent has been connected.
+
+A different browser cannot use the code to finish setup. If it expires, return to the setup page and request a new one. If the wrong request was approved and setup is still pending, immediately run `node scripts/orbit.mjs cancel-pairing` in that workspace to retire all setup codes and restore terminal-only setup. For Compose prefix the command with `docker compose exec -T orbit`. To retry, enable browser setup again. For a completed handoff use [recovery](hosting.md#recover-access) if needed.
+
+### Private file for unattended setup
+
+As another option, the owner may choose a dedicated POSIX directory outside the checkout and data directory, owned by the account running setup with mode `0700`. Use the same options for plan and setup. The example assumes that directory already exists. It is intended for native installations.
 
 ```sh
 node scripts/orbit.mjs plan --owner-key-file "$HOME/.config/orbit-private/owner.key"
@@ -151,10 +190,11 @@ Run commands directly with `node scripts/orbit.mjs` or use `npm run --silent orb
 | Signal | Meaning |
 | --- | --- |
 | `schemaVersion`, `version`, `command`, `ok` | Response format, app version, selected action and command success |
-| `plan` | Checks initial preferences, storage, runtime and owner status. It does not install, migrate or issue access. |
-| `doctor` | Checks local build and database state. `readyToStart` cannot establish network reachability. |
-| `verify` | Probes the owner page, OAuth discovery and the unauthenticated MCP challenge. It follows no redirects. |
-| `ok: true` with `ready: false` | The server responds, and the owner handoff is pending. |
+| `plan` | Shows proposed actions, installed build, resolved local data path, requested and effective layout, and port availability. It does not install packages, migrate or issue access. |
+| `doctor` | Checks local build, database and bind address. A running server can make `readyToStart` false. Check `next` before launching another process. |
+| `verify` | Probes the owner page, OAuth discovery and the unauthenticated MCP challenge. It follows no redirects. `checkedVia` distinguishes `listener` and `origin`. |
+| `ok: true` with `ready: false` | The service responds but initial setup or owner access remains pending. Expect HTTP 200 on the new setup page. Older versions used 503. |
+| `ownerStep` and `handoff.message` | The next owner action and suggested private instructions. Adapt to the deployment method. Leave out local paths when sharing diagnostics publicly. |
 | `ready: true` | The owner login is configured. A specific agent is confirmed only when `agentChecked` is true or that client performs its own check. |
 | `verify --agent-file` | Also checks MCP initialization, tool enumeration and the posting guide. It may update last-use time. It never posts, changes settings, returns private prompts or invokes a model. |
 | Nonzero exit and `ok: false` | Read `error.code`, `error.message` and optional `error.next`. Resolve the cause before retrying. |

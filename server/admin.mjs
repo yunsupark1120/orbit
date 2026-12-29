@@ -1,4 +1,4 @@
-import { configuration } from './config.mjs'
+import { configuration, loadLocalSettings } from './config.mjs'
 import { localEnv } from '../scripts/local.mjs'
 import { rotateOwner, issueAgent, listAgents, revoke } from './auth.mjs'
 import { defaultScopes } from '../common/permissions.js'
@@ -13,6 +13,7 @@ if (['init', 'agent', 'rotate'].includes(command) && !(process.stdin.isTTY && pr
   )
   process.exit(1)
 }
+loadLocalSettings()
 const cfg = configuration()
 const env = localEnv(cfg.data)
 try {

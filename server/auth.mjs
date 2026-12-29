@@ -34,7 +34,7 @@ export function page(title, content, status = 200) {
   return new Response(
     '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>' +
       escape(title) +
-      ' · Orbit</title><link rel="icon" href="/icon.svg"><style> *{box-sizing:border-box}body{background:#f6f5fa;color:#201d30;margin:0;padding:6vh 16px;font:16px/1.55 system-ui,sans-serif}main{margin:auto;max-width:460px;padding:clamp(22px,5vw,36px);border-radius:22px;border:1px solid #e5e1ef;background:#fff;box-shadow:0 6px 28px #25125708;overflow-wrap:anywhere}header{display:flex;align-items:center;gap:9px;font-size:20px;font-weight:700}h1{margin:26px 0 12px;font-size:26px;letter-spacing:-.6px;line-height:1.2}p,small{color:#535063}label{display:block;font-size:15px;margin:16px 0 4px}input[type=password],input[type=text]{border:1px solid #bcb8cf;border-radius:12px;padding:12px;width:100%;font:inherit}input[type=checkbox]{width:17px;height:17px;accent-color:#6849df;vertical-align:middle}button{display:block;color:white;background:#6545d6;border:0;border-radius:12px;width:100%;padding:14px;font:inherit;font-weight:600;cursor:pointer;margin:20px 0 0}button.secondary{background:#f5f3fc;color:#45338a;margin:8px 0}code{background:#f3f2f9;padding:2px 4px;border-radius:4px}a{color:#5232b0} [role=alert]{color:#b23229} </style></head><body><main><header><img src="/icon.svg" alt="" width="36" height="36">Orbit</header><h1>' +
+      ' · Orbit</title><link rel="icon" href="/icon.svg"><style> *{box-sizing:border-box}body{background:#f6f5fa;color:#201d30;margin:0;padding:6vh 16px;font:16px/1.55 system-ui,sans-serif}main{margin:auto;max-width:460px;padding:clamp(22px,5vw,36px);border-radius:22px;border:1px solid #e5e1ef;background:#fff;box-shadow:0 6px 28px #25125708;overflow-wrap:anywhere}header{display:flex;align-items:center;gap:9px;font-size:20px;font-weight:700}h1{margin:26px 0 12px;font-size:26px;letter-spacing:-.6px;line-height:1.2}p,small{color:#535063}label{display:block;font-size:15px;margin:16px 0 4px}input[type=password],input[type=text]{border:1px solid #bcb8cf;border-radius:12px;padding:12px;width:100%;font:inherit}input[type=checkbox]{width:17px;height:17px;accent-color:#6849df;vertical-align:middle}button{display:block;color:white;background:#6545d6;border:0;border-radius:12px;width:100%;padding:14px;font:inherit;font-weight:600;cursor:pointer;margin:20px 0 0}button.secondary{background:#f5f3fc;color:#45338a;margin:8px 0}code{background:#f3f2f9;padding:2px 4px;border-radius:4px}a{color:#5232b0} .action{display:block;margin:20px 0 0;background:#6545d6;color:white;font-weight:600;text-decoration:none;border-radius:12px;padding:14px;text-align:center} summary{cursor:pointer;color:#5232b0;font-weight:600} details{margin-top:20px} h1{font-size:clamp(25px,5vw,32px);line-height:1.16;letter-spacing:-.04em;margin-bottom:14px} .code,textarea,pre{display:block;background:#f3f2f9;color:#30225d;border:1px solid #e4e0f4;border-radius:12px;text-align:left;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.5 ui-monospace,monospace;user-select:all} .code{font-weight:700;letter-spacing:.06em;font-size:clamp(17px,4vw,22px);text-align:center} textarea{resize:vertical;width:100%;font-size:16px;margin-top:6px} [role=alert]{color:#b23229} </style></head><body><main><header><img src="/icon.svg" alt="" width="36" height="36">Orbit</header><h1>' +
       escape(title) +
       '</h1>' +
       content +
@@ -65,25 +65,31 @@ export async function payload(req) {
   } catch {}
   fail('Invalid request.')
 }
-export function rotateOwner(sql, replace = false) {
+// Caller owns the transaction. All three initial handoffs invalidate outstanding
+// approvals before the first owner can sign in. Only recovery may replace a key.
+export function writeOwner(sql, replace = false) {
+  if (!replace)
+    must(
+      !sql.prepare("SELECT 1 FROM credentials WHERE key='owner'").get(),
+      'Already configured. Use npm run admin -- rotate to replace the owner key.',
+    )
   const token = 'orb_owner_' + random()
+  sql.prepare("INSERT OR REPLACE INTO credentials VALUES('owner',?)").run(digest(token))
+  sql.exec(
+    "DELETE FROM sessions; DELETE FROM grants; UPDATE agents SET revoked=unixepoch()*1000 WHERE revoked IS NULL; DELETE FROM orbit_push; DELETE FROM orbit_meta WHERE key='setup:browser' OR key LIKE 'preview:%' OR key LIKE 'last-push:%';",
+  )
+  return token
+}
+export function rotateOwner(sql, replace = false) {
   sql.exec('BEGIN IMMEDIATE')
   try {
-    if (!replace)
-      must(
-        !sql.prepare("SELECT key FROM credentials WHERE key='owner'").get(),
-        'Already configured. Use npm run admin -- rotate to replace the owner key.',
-      )
-    sql.prepare("INSERT OR REPLACE INTO credentials VALUES('owner',?)").run(digest(token))
-    sql.exec(
-      "DELETE FROM sessions; DELETE FROM grants; UPDATE agents SET revoked=unixepoch()*1000 WHERE revoked IS NULL; DELETE FROM orbit_push; DELETE FROM orbit_meta WHERE key LIKE 'preview:%' OR key LIKE 'last-push:%';",
-    )
+    const token = writeOwner(sql, replace)
     sql.exec('COMMIT')
+    return token
   } catch (e) {
     sql.exec('ROLLBACK')
     throw e
   }
-  return token
 }
 function cookieName(secure) {
   return secure ? '__Host-orbit' : 'orbit-local'
@@ -108,16 +114,33 @@ export function session(req, sql, cfg) {
   return sql.prepare('SELECT digest FROM sessions WHERE digest=? AND expires>?').get(id, Date.now())
     ?.digest
 }
+export function setupStep(sql) {
+  if (sql.prepare("SELECT 1 FROM credentials WHERE key='owner'").get()) return 'complete'
+  if (!sql.prepare("SELECT 1 FROM orbit_meta WHERE key='setup:v1'").get()) return 'prepare'
+  return sql.prepare("SELECT 1 FROM orbit_meta WHERE key='setup:browser'").get()
+    ? 'browser'
+    : 'terminal'
+}
+function setupPage(step) {
+  const terminal =
+    '<p>In a private terminal on the server, open the Orbit folder and run</p><pre>npm run owner</pre><p>For Docker Compose, use</p><pre>docker compose exec orbit npm run owner</pre><p>Save the owner key in your password manager. Keep it out of chat.</p><a class="action" href="/">Continue to sign-in</a>'
+  const details = {
+    prepare:
+      '<p>The server is running. Ask your installer to prepare the workspace with <code>npm run setup</code> on this host.</p><a class="action" href="/">Check again</a>',
+    terminal,
+    browser:
+      '<p>Get a code to pair this browser with your installer. You’ll receive your private owner key here after approval.</p><form method="post" action="/auth/setup/request"><button>Get setup code</button></form><details><summary>Use a private terminal instead</summary>' +
+      terminal +
+      '</details>',
+  }
+  return page(
+    'Set up your workspace',
+    '<section data-orbit-setup="' + step + '">' + details[step] + '</section>',
+  )
+}
 export function loginPage(sql, next = '', message = '') {
-  const ready = sql.prepare("SELECT key FROM credentials WHERE key='owner'").get()
-  if (!ready)
-    return page(
-      'Set up your workspace',
-      sql.prepare("SELECT 1 FROM orbit_meta WHERE key='setup:v1'").get()
-        ? '<p>Your workspace is prepared. In your own private terminal, run <code>npm run owner</code> from the Orbit folder. For Docker, use <code>docker compose exec orbit npm run owner</code>.</p><p>Save the key in your password manager and reload this page. Keep the key out of chat.</p>'
-        : '<p>Run <code>npm run setup</code> on your server, then reload this page to sign in. Only someone with access to the server can start a workspace.</p>',
-      503,
-    )
+  const step = setupStep(sql)
+  if (step !== 'complete') return setupPage(step)
   return page(
     'Welcome back',
     '<p>Sign in with the owner key you saved during setup.</p><form method="post" action="/auth/login"><input type="hidden" name="next" value="' +
@@ -132,17 +155,18 @@ export async function login(req, sql, cfg) {
   const data = await form(req)
   const owner = sql.prepare("SELECT value FROM credentials WHERE key='owner'").get()?.value
   const next = data.get('next') || ''
-  if (
-    !owner ||
-    !timingSafeEqual(Buffer.from(owner), Buffer.from(digest((data.get('secret') || '').trim())))
-  )
+  must(owner, 'Finish owner setup first.', 409)
+  if (!timingSafeEqual(Buffer.from(owner), Buffer.from(digest((data.get('secret') || '').trim()))))
     return loginPage(sql, next, 'That owner key didn’t match.')
+  return redirect(/^\/oauth\/authorize\?[^\\\s#]*$/.test(next) ? next : '/', {
+    'set-cookie': openSession(sql, cfg),
+  })
+}
+export function openSession(sql, cfg) {
   const token = random()
   sql.prepare('DELETE FROM sessions WHERE expires<=?').run(Date.now())
   sql.prepare('INSERT INTO sessions VALUES(?,?)').run(digest(token), Date.now() + 30 * day)
-  return redirect(/^\/oauth\/authorize\?[^\\\s#]*$/.test(next) ? next : '/', {
-    'set-cookie': cookie(cfg, token, 30 * 86400),
-  })
+  return cookie(cfg, token, 30 * 86400)
 }
 export function logout(sql, cfg, sessionID) {
   sql.prepare('DELETE FROM sessions WHERE digest=?').run(sessionID)

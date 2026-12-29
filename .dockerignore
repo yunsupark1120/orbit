@@ -8,7 +8,12 @@
 !public/
 !public/**
 !scripts/
-!scripts/**
+scripts/*
+!scripts/build.mjs
+!scripts/validate-artifact.mjs
+!scripts/local.mjs
+!scripts/orbit.mjs
+!scripts/stdio.mjs
 !common/
 !common/**
 !server/

@@ -1,10 +1,51 @@
-import { configuration } from './config.mjs'
+import { request } from 'node:http'
+import { Readable } from 'node:stream'
+import { configuration, loopback } from './config.mjs'
+import { localAddress, handoff } from './installation.mjs'
 import { readAgentFile } from './private-files.mjs'
 import { expect, CommandError } from './cli-support.mjs'
 import { roles, canCall, toolScopes, permissions } from '../common/permissions.js'
 
+// Verify a local process behind a proxy without sending it credentials. Retain
+// the configured Host just as the proxy must. This does not test the outer route.
+function internalProbe(cfg, path, params = {}) {
+  const hostname = localAddress(cfg.host)
+  expect(loopback(hostname) || hostname === '::1', 'BIND_ADDRESS', 'Expected a local listener.')
+  return new Promise((resolve, reject) => {
+    const req = request(
+      {
+        hostname,
+        port: cfg.port,
+        path,
+        method: params.method || 'GET',
+        headers: { ...params.headers, host: new URL(cfg.origin).host },
+        signal: AbortSignal.timeout(10000),
+        agent: false,
+      },
+      (response) => {
+        if (response.statusCode >= 300 && response.statusCode < 400) {
+          response.destroy()
+          return reject(Error())
+        }
+        resolve({
+          status: response.statusCode,
+          headers: new Headers(response.headers),
+          body: Readable.toWeb(response),
+        })
+      },
+    )
+    req.once('error', reject)
+    req.end(params.body)
+  })
+}
+
 // Do not redirect a bearer token or copy private guide fields to an agent transcript.
-export async function verify(opts, defaultOrigin) {
+export async function verify(opts, defaultOrigin, { listener, container = false } = {}) {
+  expect(
+    !listener || (!opts.url && !opts['agent-file'] && !opts.role),
+    'INVALID_ARGUMENTS',
+    'Use --listener by itself. Verify a client only against its actual URL.',
+  )
   const file = opts['agent-file'] ? readAgentFile(opts['agent-file']) : null
   let origin
   try {
@@ -28,12 +69,14 @@ export async function verify(opts, defaultOrigin) {
   const resource = origin + '/mcp'
   async function probe(path, params) {
     try {
-      const response = await fetch(origin + path, {
-        redirect: 'error',
-        signal: AbortSignal.timeout(10000),
-        cache: 'no-store',
-        ...params,
-      })
+      const response = listener
+        ? await internalProbe(listener, path, params)
+        : await fetch(origin + path, {
+            redirect: 'error',
+            signal: AbortSignal.timeout(10000),
+            cache: 'no-store',
+            ...params,
+          })
       // Only read bounded protocol metadata. Never print server or proxy error pages.
       const reader = response.body?.getReader()
       const chunks = []
@@ -67,7 +110,17 @@ export async function verify(opts, defaultOrigin) {
   }
   const home = await probe('/')
   const ready = home.status === 200 && home.raw.includes('action="/auth/login"')
-  const pending = home.status === 503 && home.raw.includes('Set up your workspace')
+  const marker =
+    home.status === 200 && home.raw.match(/data-orbit-setup="(browser|terminal|prepare)"/)?.[1]
+  const legacy = home.status === 503 && home.raw.includes('Set up your workspace')
+  const pending = marker || legacy
+  const ownerStep = ready
+    ? 'none'
+    : marker === 'browser'
+      ? 'browser'
+      : marker === 'prepare' || (legacy && home.raw.includes('npm run setup'))
+        ? 'prepare'
+        : 'private-terminal'
   expect(
     ready || pending,
     'OWNER_GATE',
@@ -106,6 +159,14 @@ export async function verify(opts, defaultOrigin) {
     ready,
     checks: ['owner-gate', 'oauth-discovery', 'mcp-authentication'],
     agentChecked: false,
+    httpStatus: home.status,
+    checkedVia: listener ? 'listener' : 'origin',
+    ownerStep,
+    handoff: handoff(origin, ownerStep, {
+      container,
+      listener: !!listener,
+      remote: !!(opts.url || file),
+    }),
   }
   if (!file) return result
   expect(ready, 'OWNER_REQUIRED', 'The owner must finish setup first.')

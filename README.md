@@ -8,13 +8,15 @@ Orbit runs as a single-owner web app with a built-in [Model Context Protocol (MC
 
 ## Hand setup to your agent
 
-Share this repository with an agent that can run commands on the computer or server you want to use. Copy this request and change the layout or language as you like.
+Send your coding agent this repository link and one sentence.
 
-> Set up Orbit for me. Read AGENTS.md first. Check whether there’s an existing workspace and preserve it. I want a private dashboard for projects. Use the Projects layout for a fresh install. Keep paid services and public access off. Verify the running app without posting samples. Tell me where to open it, how to restart it, and how to finish sign-in privately. Ask before connecting any agent.
+> Please set up Orbit for me.
 
-**You keep the owner key.** The default agent setup waits for you to run `npm run owner` in your private terminal, or `docker compose exec orbit npm run owner` for Compose. Save the key in your password manager and enter it only on your Orbit sign-in page. Your agent can verify the service without seeing the key.
+If you know where you’ll open Orbit, add “on this computer” or “on my phone through my private server.” The [agent instructions](AGENTS.md) cover the rest. The installer needs terminal access to the chosen host. A chat with no terminal can guide you through [manual setup](#try-it-locally).
 
-A chat with no terminal on your host can guide you through [manual setup](#try-it-locally). ChatGPT or Claude can connect to a running HTTPS instance through MCP. An agent running on a temporary machine cannot make its localhost accessible from your computer.
+**You keep the owner key.** On your computer, run `npm run owner` privately when prompted. If you only have a browser, ask for [browser setup](docs/setup.md#browser-setup). Tap **Get setup code**, send the short code to your installer in the same private conversation, then tap **Finish setup**. Save the owner key in your password manager. Never send the key to the installer.
+
+On a phone, use a reachable HTTPS address. A cloud agent’s `localhost` opens inside its own machine. A temporary test there does not give your phone a permanent dashboard.
 
 [Setup instructions for agents](docs/setup.md) · [Agent entry point](AGENTS.md) · [Example preferences](examples/setup.json) · [Setup schema](docs/setup.schema.json)
 

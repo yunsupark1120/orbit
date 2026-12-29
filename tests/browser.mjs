@@ -1,4 +1,5 @@
 // End-to-end tests only ever point at an ephemeral in-memory local workspace.
+import { checkOwnerSetup } from './first-run.mjs'
 import { chromium } from 'playwright-core'
 import { once } from 'node:events'
 import { createServer } from 'node:http'
@@ -17,6 +18,7 @@ const path = process.env.CHROMIUM_PATH || '/usr/bin/chromium'
 const screenshots = process.argv.includes('--screenshots')
 const browser = await chromium.launch({ executablePath: path })
 try {
+  await checkOwnerSetup(browser)
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
   cfg.origin = 'http://127.0.0.1:' + server.address().port

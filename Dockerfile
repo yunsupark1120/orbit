@@ -6,26 +6,20 @@ COPY package.json package-lock.json ./
 RUN --mount=type=secret,id=build_ca \
     if [ -s /run/secrets/build_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/build_ca; fi && \
     npm ci --ignore-scripts --omit=dev --no-audit --no-fund
-COPY common common
-COPY web web
-COPY worker worker
-COPY drizzle drizzle
-COPY public public
-COPY scripts/build.mjs scripts/validate-artifact.mjs scripts/
-RUN npm run build && npm run verify
+# .dockerignore limits the build context. Assemble the runtime tree in one
+# pass so copy-based Docker storage drivers don't clone Node for each folder.
+COPY . .
+RUN npm run build && npm run verify && \
+    mkdir /release && \
+    cp -R --parents dist/server package.json LICENSE public/notices.txt server common drizzle \
+        scripts/local.mjs scripts/orbit.mjs scripts/stdio.mjs /release/ && \
+    chmod -R a+rX /release
 
 FROM node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
 WORKDIR /app
 ENV NODE_ENV=production ORBIT_HOST=0.0.0.0 ORBIT_PORT=4242 ORBIT_DATA=/data
 RUN mkdir /data && chown node:node /data && chmod 700 /data
-COPY --from=build /app/dist/server dist/server
-COPY package.json LICENSE ./
-COPY public/notices.txt public/notices.txt
-COPY server server
-COPY common common
-COPY drizzle drizzle
-COPY scripts/local.mjs scripts/orbit.mjs scripts/stdio.mjs scripts/
-RUN chmod -R a+rX /app
+COPY --from=build /release/ ./
 USER node
 EXPOSE 4242
 CMD ["node","server/start.mjs"]

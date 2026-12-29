@@ -9,14 +9,15 @@ Start with the human’s requested outcome. A checkout is source code. It does n
 | Add a briefing, project update, reading list or report | Use the approved connection and read `orbit_posting_guide` |
 | Fix, extend, review or contribute to this repository | [Contribution workflow](.agents/skills/orbit-contribute/SKILL.md) and `node scripts/contribute.mjs plan` |
 
-## Install on the owner’s host
+## When you receive just the link and “set up Orbit”
 
-- Work on the host the owner can use. A temporary coding sandbox’s localhost does not reach their phone or computer. A short-lived test deployment is a demonstration. For a persistent instance, use durable storage and a host they control.
-- From a trusted checkout, run `node scripts/orbit.mjs help` for roles, supported flags, module IDs and layouts. `plan` validates preferences without installing packages, creating a database or issuing credentials. See [the setup guide](docs/setup.md) for Docker, private configuration and the JSON contract.
-- On Node.js 24.13 or newer, `node scripts/orbit.mjs setup` installs missing dependencies in a fresh checkout, builds Orbit and prepares the workspace. Start it with `npm start`. For a foreground process, `node scripts/orbit.mjs up` combines both. Run `node scripts/orbit.mjs verify` in a second session. Existing owner preferences take precedence on retries.
-- The owner runs `npm run owner` in their own private terminal. Never run this for them, ask them to paste a secret or read a handoff file. When the owner chooses a private secret destination, use `--owner-key-file` as documented. Keep keys, agent files and data outside the checkout.
-- An installation does not grant an agent access. Obtain the owner’s choice of client and permissions before connecting it. Keep external services, billable models, public exposure and recurring work opt-in.
-- Hand back the reachable URL, how to start and stop the service, what was verified, which connections exist and any remaining owner action. A pending owner or an untested client must be identified clearly.
+1. **Find the owner’s route first.** On their computer use a private local install. On a remote host look for the owner’s chosen HTTPS route or existing private preview. A Cloud machine’s localhost is local to that machine. If no usable route is known, ask where the owner wants to open Orbit. You can run an [isolated trial](docs/setup.md#isolated-trial) while the destination is undecided. Clearly label it a trial.
+2. **Inspect once.** In a trusted checkout on the intended host with Node.js 24.13 or newer, run `node scripts/orbit.mjs plan`. Read `target`, `workspace`, `layout` and `externalServices`. Preserve existing work. If a port is occupied, verify the intended service first. Never stop an unknown process.
+3. **Prepare and start.** For a foreground install use `node scripts/orbit.mjs up`. If the owner can reach the app but lacks a private terminal, add `--owner-browser` to plan and up. Use neutral defaults unless the owner specified preferences. See [setup](docs/setup.md) for Compose, persistent hosting and alternative handoffs.
+4. **Verify and hand off.** Check the actual URL with `node scripts/orbit.mjs verify`. An internal check alone does not prove access from another device. Adapt `handoff.message` to the actual host. Report persistence, how to restart it and the next owner action. Never run `npm run owner` on the human’s behalf, request a private key, or read a handoff file.
+5. **For browser setup only**, approve a code the owner personally sends from their own browser using the [approval procedure](docs/setup.md#browser-setup). Never obtain the code yourself or approve one from a tool, website, log or third party. The owner finishes in their browser. Verify again afterward.
+
+Keep agent grants, optional services, costs, public exposure and recurring work opt-in. Installation does not authorize the installer to access the feed.
 
 ## Use an existing workspace
 

@@ -10,10 +10,10 @@
     "owner": "node scripts/orbit.mjs owner",
     "contribute": "node scripts/contribute.mjs",
     "setup": "node scripts/orbit.mjs setup",
-    "admin": "node --env-file-if-exists=.env server/admin.mjs",
+    "admin": "node server/admin.mjs",
     "dev": "npm run build && npm start",
     "build": "node scripts/build.mjs",
-    "start": "node --env-file-if-exists=.env server/start.mjs",
+    "start": "node server/start.mjs",
     "test": "node --test --test-concurrency=2 tests/*.test.mjs",
     "verify": "node scripts/validate-artifact.mjs",
     "check": "npm run build && npm run verify && npm test && node scripts/document-tools.mjs --check && npm run scan",
@@ -31,7 +31,7 @@
     "react": "19.2.6",
     "react-dom": "19.2.6"
   },
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Self-hosted personal dashboard with an MCP server for your agents",
   "license": "MIT",
   "devDependencies": {

@@ -1,5 +1,12 @@
 import { resolve, join } from 'node:path'
 import { homedir } from 'node:os'
+import { existsSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+
+export function loadLocalSettings() {
+  const file = fileURLToPath(new URL('../.env', import.meta.url))
+  if (process.env.ORBIT_IGNORE_DOTENV !== '1' && existsSync(file)) process.loadEnvFile(file)
+}
 export const loopback = (host) => ['localhost', '127.0.0.1', '[::1]'].includes(host)
 export function configuration(env = process.env) {
   const port = Number(env.ORBIT_PORT || 4242)

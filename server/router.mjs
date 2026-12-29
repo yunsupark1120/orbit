@@ -14,6 +14,7 @@ import {
   listAgents,
   revoke,
 } from './auth.mjs'
+import { browserSetup } from './pairing.mjs'
 import { discovery, oauth } from './oauth.mjs'
 
 const asset =
@@ -81,6 +82,10 @@ export function router(cfg, backend, app) {
     if (path.startsWith('/oauth/')) {
       limit(path + ':' + ip, path === '/oauth/register' ? 25 : 100, minute)
       return oauth(req, path, sql, cfg, owner)
+    }
+    if (method === 'POST' && (path === '/auth/setup/request' || path === '/auth/setup/finish')) {
+      limit(path + ':' + ip, path.endsWith('request') ? 8 : 20, minute)
+      return browserSetup(req, sql, cfg, path.endsWith('request') ? 'request' : 'finish')
     }
     if (path === '/auth/login' && method === 'POST') {
       limit('login:' + ip, 12, minute)

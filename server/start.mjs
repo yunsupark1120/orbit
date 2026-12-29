@@ -3,7 +3,7 @@ import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { pathToFileURL } from 'node:url'
 import { safeHeaders } from './auth.mjs'
-import { configuration } from './config.mjs'
+import { configuration, loadLocalSettings } from './config.mjs'
 import { localEnv } from '../scripts/local.mjs'
 import { router } from './router.mjs'
 import app from '../dist/server/index.js'
@@ -74,6 +74,7 @@ export function serve(cfg, backend) {
         const result = await handle(new Request(url, init), req.socket.remoteAddress)
         if (large && !req.readableEnded) req.resume()
         const headers = Object.fromEntries(result.headers)
+        if (result.headers.has('set-cookie')) headers['set-cookie'] = result.headers.getSetCookie()
         if (cfg.secure) headers['strict-transport-security'] = 'max-age=31536000'
         res.writeHead(result.status, { ...safeHeaders, ...headers })
         if (result.body && req.method !== 'HEAD') await pipeline(Readable.fromWeb(result.body), res)
@@ -90,7 +91,8 @@ export function serve(cfg, backend) {
 export function listen(cfg) {
   const backend = localEnv(cfg.data)
   const server = serve(cfg, backend)
-  const stop = () => server.close(() => backend.close())
+  server.once('close', () => backend.close())
+  const stop = () => server.close()
   return new Promise((resolve, reject) => {
     const failed = (error) => {
       backend.close()
@@ -107,6 +109,7 @@ export function listen(cfg) {
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   process.umask(0o077)
+  loadLocalSettings()
   const cfg = configuration()
   await listen(cfg)
   console.log('Orbit is ready at ' + cfg.origin)
