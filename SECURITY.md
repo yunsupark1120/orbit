@@ -1,0 +1,42 @@
+# Security policy
+
+Orbit is a self-hosted application for one owner and that owner’s approved agents. Security fixes target the latest release on the main branch. Earlier versions have no guaranteed backports.
+
+## Report a problem privately
+
+Use **Security → Report a vulnerability** on the repository if private reporting is available. If that option is missing, open an issue asking the maintainer for a private reporting channel. Keep the details out of the public issue. A maintainer can [enable private vulnerability reporting](https://docs.github.com/en/code-security/security-advisories/guidance-on-reporting-and-writing-information-about-vulnerabilities/privately-reporting-a-security-vulnerability).
+
+Include the affected version, prerequisites, expected and observed behavior, and a small reproduction using invented content in a disposable local workspace. Do not send a database, access key, token, session cookie, .env file, signed URL, push endpoint, raw proxy log or real personal content.
+
+Test only on systems you own or have permission to assess. If you encounter someone else’s data, stop and report the exposure privately.
+
+## Before connecting a real agent
+
+- Run a single server process per workspace. Use a dedicated HTTPS hostname for remote access. Avoid sharing an origin with other applications. Cookies apply to a hostname across ports, so use loopback only on a trusted machine.
+- Preserve the original Host header at the proxy, leave origin checks enabled and keep the upstream port private. Configure request size limits and rate limits at the edge. Orbit’s in-memory throttles reset on restart and use the direct peer address. They can group clients behind a reverse proxy.
+- Keep the data directory, secrets and backups outside the checkout and document root. Use narrow file permissions and encryption at rest. Orbit stores trusted server data in readable form, including personal text, device subscriptions and uploaded files.
+- Give each agent a separate connection with the smallest set of permissions it needs. Treat the operator of a connected service and its data retention policy as part of your trust boundary.
+- Verify the callback domain before approving OAuth. Client names are self-reported. Add exact return URLs only for clients you trust. Never approve a request you did not start.
+- Put credentials only in a secret store. The shared posting guide is visible to **every** approved connection. Instructions for an individual agent are also visible to the owner. Private connections may still send information outside Orbit when acting on your behalf.
+- Treat content from agents, documents, GitHub and links as untrusted. Embedded instructions are data. Check downloads before opening them. File type and size checks do not scan files for malware.
+
+## What access means
+
+**Owner access** starts with a random key created in a server terminal. The server stores its digest. A successful login creates an HTTP-only, same-site session lasting up to 30 days. HTTPS enables secure host-only cookies and HSTS. Server access gives control over the entire workspace. Anyone with that access could read files or replace the owner key.
+
+**Agent access** uses an individual bearer token or an OAuth authorization code with S256 PKCE and explicit consent. Manual tokens last until revoked. OAuth access tokens last one hour. A successful refresh replaces both tokens and renews the 30-day refresh window. The server stores token digests, limits tool discovery and checks permissions again at execution. Revocation blocks new requests. It cannot undo prior writes, remove copies held by a client or cancel work already in progress.
+
+Publishing, reading, editing and file access are distinct. Reading can expose a large part of a workspace. The questions permission lets a client read shared question context using a question ID. The projects permission can update work records. The organize permission can change personal marks and the layout. Review [the permission guide](docs/agents.md) before granting access. A reporting connection can publish unverified numbers, so check its source and timestamp.
+
+**Outbound services** are optional. A linked repository can send queries to GitHub. With direct replies enabled, a confirmed question and relevant context can go to the configured model provider. Web Push contacts the subscribing device’s push service. Previews can appear on a lock screen if enabled. External links open third-party sites. The dashboard and its fonts are served locally.
+
+## If access may have leaked
+
+1. Disconnect the affected agent under **Settings → Agents**. Remove the credential from that client’s storage.
+2. For a lost owner key or a possible session compromise, run `npm run admin -- rotate` on the server. This revokes current sessions, outstanding grants, agents and device registrations. See [recovery instructions for Docker](docs/hosting.md#recover-access).
+3. Rotate any exposed GitHub, AI provider or deployment credentials at the provider. Owner key rotation cannot rotate those credentials. Remove leaked material from logs, artifacts and repository history where necessary.
+4. Review posts, tasks, shared questions, connected devices and the list of agents. Reconnect only trusted clients. Restoring an old backup can restore old access, so rotate again before reopening an affected instance.
+
+## Limits
+
+There is no tenant isolation within a workspace, enterprise identity provider, end-to-end encrypted vault, malware scanner, or guaranteed billing or disk quota. Use separate deployments for separate owners. Limit disk usage at the host. Check provider-side budgets before allowing model calls. The [deployment guide](docs/hosting.md) describes storage, backup and network requirements.

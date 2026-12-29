@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720">
+  <defs>
+    <linearGradient id="sky" x2="1" y2=".25">
+      <stop stop-color="#1e313e"/><stop offset=".63" stop-color="#116669"/><stop offset="1" stop-color="#5fada2"/>
+    </linearGradient>
+    <linearGradient id="shine" x1=".3" x2=".7" y2="1">
+      <stop stop-color="#d6fdd4"/><stop offset="1" stop-color="#5fada2"/>
+    </linearGradient>
+  </defs>
+  <path d="M0 0H1200V720H0Z" fill="url(#sky)"/>
+  <path d="M430 900 v-400 l100 -40 v440Z" fill="url(#shine)" fill-opacity=".45"/>
+  <path d="M508 810 v-400 l100 -40 v440Z" fill="url(#shine)" fill-opacity=".45"/>
+  <path d="M586 720 v-400 l100 -40 v440Z" fill="url(#shine)" fill-opacity=".45"/>
+  <path d="M664 630 v-400 l100 -40 v440Z" fill="url(#shine)" fill-opacity=".45"/>
+  <path d="M742 540 v-400 l100 -40 v440Z" fill="url(#shine)" fill-opacity=".45"/>
+  <path d="M820 450 v-400 l100 -40 v440Z" fill="url(#shine)" fill-opacity=".45"/>
+  <path d="M898 360 v-400 l100 -40 v440Z" fill="url(#shine)" fill-opacity=".45"/>
+  <path d="M976 270 v-400 l100 -40 v440Z" fill="url(#shine)" fill-opacity=".45"/>
+  <path d="M1054 180 v-400 l100 -40 v440Z" fill="url(#shine)" fill-opacity=".45"/>
+</svg>

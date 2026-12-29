@@ -1,0 +1,38 @@
+{
+  "name": "orbit-dashboard",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.13.0"
+  },
+  "scripts": {
+    "setup": "node --env-file-if-exists=.env server/admin.mjs init",
+    "admin": "node --env-file-if-exists=.env server/admin.mjs",
+    "dev": "npm run build && npm start",
+    "build": "node scripts/build.mjs",
+    "start": "node --env-file-if-exists=.env server/start.mjs",
+    "test": "node --test --test-concurrency=2 tests/*.test.mjs",
+    "verify": "node scripts/validate-artifact.mjs",
+    "check": "npm run build && npm run verify && npm test && node scripts/document-tools.mjs --check && npm run scan",
+    "scan": "node scripts/release-scan.mjs",
+    "test:browser": "node tests/browser.mjs",
+    "docs": "node scripts/document-tools.mjs",
+    "format": "prettier --write common server scripts tests web worker public/sw.js examples/*.mjs"
+  },
+  "dependencies": {
+    "@block65/webcrypto-web-push": "2.0.0",
+    "@fontsource-variable/dm-sans": "^5.2.5",
+    "@fontsource-variable/newsreader": "^5.2.5",
+    "esbuild": "^0.25.11",
+    "lucide-react": "^0.545.0",
+    "react": "19.2.6",
+    "react-dom": "19.2.6"
+  },
+  "version": "0.1.0",
+  "description": "Self-hosted personal dashboard with an MCP server for your agents",
+  "license": "MIT",
+  "devDependencies": {
+    "playwright-core": "1.66.1",
+    "prettier": "3.10.3"
+  }
+}

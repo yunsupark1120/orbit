@@ -1,0 +1,31 @@
+{
+  "id": "/",
+  "name": "Orbit",
+  "short_name": "Orbit",
+  "description": "Your private feed for notes, shorts, daily briefs and projects.",
+  "lang": "en",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "prefer_related_applications": false,
+  "categories": ["education", "productivity"],
+  "share_target": {
+    "action": "/receive",
+    "method": "POST",
+    "enctype": "application/x-www-form-urlencoded",
+    "params": { "title": "title", "text": "text", "url": "url" }
+  },
+  "icons": [
+    { "src": "/icons/orbit-192.png", "type": "image/png", "sizes": "192x192", "purpose": "any" },
+    { "src": "/icons/orbit-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any" },
+    { "src": "/icons/orbit-maskable.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Shorts", "url": "/#shorts" },
+    { "name": "Daily briefs", "url": "/#briefings" },
+    { "name": "Pinned", "url": "/#library/pinned" },
+    { "name": "Usage", "url": "/#usage" }
+  ]
+}

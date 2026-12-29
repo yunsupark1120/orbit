@@ -1,0 +1,49 @@
+name: Bug report
+description: Describe a problem in a disposable workspace
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue will be public. Use fictional data. For a security concern, follow SECURITY.md and leave out sensitive details.
+  - type: input
+    id: version
+    attributes:
+      label: Orbit version or commit
+      placeholder: v0.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: Installation
+      options:
+        - Node.js
+        - Docker Compose
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: client
+    attributes:
+      label: Browser, device or agent client and version
+      description: Omit your server address and account information.
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Can you reproduce it starting from an empty workspace?
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened and what did you expect?
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy check
+      options:
+        - label: I removed personal information, credentials, private links and raw logs.
+          required: true

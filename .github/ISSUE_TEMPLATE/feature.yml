@@ -1,0 +1,21 @@
+name: Feature request
+description: Suggest a workflow that other owners could customize
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What task are you trying to complete?
+      description: Use an invented example. Do not include personal prompts or account details.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: How would you like it to work?
+      description: What should the owner control, and which permissions would an agent need?
+    validations:
+      required: true
+  - type: textarea
+    id: alternative
+    attributes:
+      label: What have you tried so far?

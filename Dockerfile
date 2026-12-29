@@ -1,0 +1,31 @@
+# syntax=docker/dockerfile:1
+FROM node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+# Optional build-only CA bundle for an HTTPS proxy.
+RUN --mount=type=secret,id=build_ca \
+    if [ -s /run/secrets/build_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/build_ca; fi && \
+    npm ci --ignore-scripts --omit=dev --no-audit --no-fund
+COPY common common
+COPY web web
+COPY worker worker
+COPY drizzle drizzle
+COPY public public
+COPY scripts/build.mjs scripts/validate-artifact.mjs scripts/
+RUN npm run build && npm run verify
+
+FROM node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
+WORKDIR /app
+ENV NODE_ENV=production ORBIT_HOST=0.0.0.0 ORBIT_PORT=4242 ORBIT_DATA=/data
+RUN mkdir /data && chown node:node /data && chmod 700 /data
+COPY --from=build /app/dist/server dist/server
+COPY package.json LICENSE ./
+COPY public/notices.txt public/notices.txt
+COPY server server
+COPY common common
+COPY drizzle drizzle
+COPY scripts/local.mjs scripts/
+RUN chmod -R a+rX /app
+USER node
+EXPOSE 4242
+CMD ["node","server/start.mjs"]

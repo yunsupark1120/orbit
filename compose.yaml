@@ -1,0 +1,23 @@
+services:
+  orbit:
+    build: .
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${ORBIT_PORT:-4242}:4242"
+    volumes:
+      - workspace:/data
+    environment:
+      ORBIT_ORIGIN: ${ORBIT_ORIGIN:-http://localhost:4242}
+      ORBIT_GITHUB_TOKEN: ${ORBIT_GITHUB_TOKEN:-}
+      ORBIT_AI_URL: ${ORBIT_AI_URL:-}
+      ORBIT_AI_MODELS: ${ORBIT_AI_MODELS:-}
+      ORBIT_AI_DAILY_REQUESTS: ${ORBIT_AI_DAILY_REQUESTS:-0}
+      ORBIT_AI_TOKEN: ${ORBIT_AI_TOKEN:-}
+      ORBIT_OAUTH_REDIRECTS: ${ORBIT_OAUTH_REDIRECTS:-}
+volumes:
+  workspace:

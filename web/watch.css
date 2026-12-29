@@ -1,0 +1,127 @@
+.video-tabs.tabs,
+.watch-filters.tabs {
+  width: fit-content;
+  margin: 0 0 22px;
+}
+.orbit-watch {
+  max-width: 1100px;
+  margin: auto;
+}
+.watch-back {
+  display: inline-block;
+  color: var(--deep);
+  margin-bottom: 18px;
+  font-weight: 650;
+}
+.watch-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+  gap: 28px 20px;
+}
+.watch-thumb,
+.orbit-player video {
+  position: relative;
+  display: block;
+  aspect-ratio: 16/9;
+  background: #13131a;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 16px;
+}
+.watch-thumb video,
+.watch-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.watch-thumb span,
+.watch-thumb b {
+  position: absolute;
+  bottom: 9px;
+  right: 9px;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: #000c;
+  color: white;
+  font-size: 13px;
+  font-weight: 600;
+}
+.watch-thumb b {
+  left: 9px;
+  right: auto;
+}
+.watch-thumb i {
+  position: absolute;
+  height: 4px;
+  bottom: 0;
+  left: 0;
+  background: #9578ff;
+}
+.watch-grid h3,
+.orbit-player h1 {
+  margin: 12px 0 4px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  letter-spacing: -0.025em;
+}
+.watch-grid h3 {
+  font-size: 18px;
+}
+.watch-grid a:hover h3 {
+  color: var(--deep);
+}
+.watch-meta {
+  font-size: 14px;
+  color: var(--secondary);
+}
+.watch-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 16px 0;
+  flex-wrap: wrap;
+}
+.orbit-player {
+  margin-bottom: 30px;
+}
+.orbit-player video {
+  max-height: 70vh;
+  object-fit: contain;
+}
+.orbit-player h1 {
+  font-size: clamp(21px, 3vw, 29px);
+}
+.orbit-player details,
+.orbit-connect {
+  padding: 16px;
+  background: var(--wash);
+  border-radius: 16px;
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+.orbit-player p,
+.orbit-connect p {
+  white-space: pre-wrap;
+  line-height: 1.55;
+}
+.orbit-player summary,
+.form summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.orbit-player details button,
+.orbit-player details a {
+  display: block;
+  text-align: left;
+  padding: 8px 0;
+}
+.orbit-player details strong,
+.orbit-player details a {
+  color: var(--deep);
+}
+.orbit-connect input {
+  width: 100%;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+}

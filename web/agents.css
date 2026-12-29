@@ -1,0 +1,322 @@
+.welcome {
+  background: linear-gradient(112deg, var(--tint), #fff 150%);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: clamp(18px, 3vw, 30px);
+  margin: 0 0 21px;
+  display: grid;
+  gap: 18px;
+  overflow-wrap: anywhere;
+}
+.welcome h2 {
+  font-size: clamp(1.3rem, 2.3vw, 1.8rem);
+  margin: 0 0 8px;
+  letter-spacing: -0.04em;
+}
+.welcome p,
+.connect-panel p,
+.setup-form p {
+  margin: 0;
+  color: var(--secondary);
+  max-width: 60ch;
+  line-height: 1.55;
+}
+.welcome-actions,
+.tint-picker,
+.connect-top,
+.connect-link,
+.copy-value,
+.connection,
+.role-choices,
+.grants,
+.connect-panel h2,
+.scope-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.welcome-actions,
+.role-choices,
+.grants,
+.tint-picker {
+  flex-wrap: wrap;
+}
+.welcome-actions .text-button {
+  padding: 7px 9px;
+}
+.connect-page {
+  max-width: 1100px;
+  min-width: 0;
+}
+.connect-grid {
+  margin-top: 24px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 18px;
+}
+.connect-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 18px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: clamp(17px, 2vw, 25px);
+  overflow-wrap: anywhere;
+}
+.connect-panel h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  letter-spacing: -0.02em;
+}
+.connect-panel .tabs {
+  align-self: start;
+  max-width: 100%;
+}
+.connect-top,
+.connect-link,
+.connection {
+  justify-content: space-between;
+  text-align: left;
+}
+.connect-top {
+  min-height: 36px;
+}
+.connect-link {
+  font-weight: 625;
+}
+.connect-link small,
+.connection small {
+  font-weight: 450;
+  display: block;
+  color: var(--secondary);
+  font-size: 0.855rem;
+  margin-top: 6px;
+}
+.connection {
+  align-items: flex-start;
+  padding-top: 17px;
+  border-top: 1px solid var(--line);
+}
+.connection .icon-btn {
+  flex-shrink: 0;
+}
+.grants {
+  gap: 5px;
+  margin-top: 10px;
+}
+.grants span {
+  display: inline-block;
+  border-radius: 8px;
+  padding: 4px 8px;
+  background: var(--tint);
+  color: var(--deep);
+  font-size: 0.78rem;
+  font-weight: 580;
+}
+.setup-info {
+  background: var(--wash);
+  border-radius: 12px;
+  padding: 14px;
+  font-size: 0.92rem;
+}
+.setup-rule {
+  height: 1px;
+  background: var(--line);
+}
+.copy-value {
+  margin-top: 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--wash);
+  padding: 4px;
+  gap: 0;
+}
+.copy-value input,
+.form .copy-value input {
+  background: transparent;
+  border: 0;
+  flex: 1;
+  min-width: 0;
+  font:
+    14px/1.5 ui-monospace,
+    monospace;
+  padding: 8px;
+}
+.copy-value .icon-btn {
+  color: var(--deep);
+  flex-shrink: 0;
+}
+.form.setup-form {
+  gap: 18px;
+}
+.setup-form h3 {
+  font-size: 1.04rem;
+  line-height: 1.5;
+  margin: 0 0 5px;
+}
+.setup-form .align-start {
+  align-self: start;
+}
+.setup-form .pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.form.setup-form label {
+  min-width: 0;
+}
+.setup-form .pair input,
+.setup-form input {
+  min-width: 0;
+  max-width: 100%;
+}
+.tint-picker strong {
+  font-size: 0.92rem;
+  margin-right: 4px;
+}
+.tint-picker button {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  height: 30px;
+  width: 30px;
+  color: white;
+}
+.tint-picker button[aria-pressed='true'] {
+  outline: 2px solid var(--line);
+  outline-offset: 3px;
+}
+.role-choices {
+  gap: 8px;
+}
+.role-choices button {
+  background: var(--wash);
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-weight: 560;
+  font-size: 0.9rem;
+}
+.role-choices button[aria-pressed='true'] {
+  color: var(--deep);
+  background: var(--tint);
+}
+.scope-list {
+  display: grid;
+  gap: 5px;
+}
+.form .scope-check {
+  display: flex;
+  flex-direction: row;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 6px 0;
+  font-weight: 450;
+  font-size: 0.935rem;
+  line-height: 1.45;
+  cursor: pointer;
+}
+.form .scope-check input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  aspect-ratio: 1;
+  flex: none;
+  accent-color: var(--purple);
+  margin: 2px 0 0;
+}
+.brand {
+  min-width: 0;
+}
+.brand span,
+.account strong {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.brand img {
+  flex-shrink: 0;
+}
+.account > div {
+  min-width: 0;
+}
+.account strong {
+  display: block;
+}
+@media (max-width: 960px) {
+  .connect-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 540px) {
+  .welcome-actions .button {
+    width: 100%;
+  }
+  .welcome-actions {
+    justify-content: center;
+  }
+  .connect-panel {
+    gap: 15px;
+  }
+  .setup-form .pair {
+    gap: 12px;
+  }
+  .connect-page .section-head h1 {
+    font-size: 1.5rem;
+  }
+}
+.panel-list {
+  margin-top: 18px;
+}
+.panel-actions {
+  display: flex;
+}
+.agent-panel {
+  overflow-wrap: anywhere;
+}
+.agent-panel p {
+  margin: 0 0 12px;
+  white-space: pre-wrap;
+  color: var(--body);
+  line-height: 1.5;
+}
+.agent-panel dl {
+  margin: 4px 0 12px;
+}
+.agent-panel dl div {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  font-size: 0.925rem;
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+.agent-panel dt,
+.agent-panel small {
+  color: var(--secondary);
+}
+.agent-panel dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 630;
+}
+.agent-panel small {
+  display: block;
+  margin-bottom: 6px;
+}
+.agent-panel .stale {
+  color: #8e580e;
+}
+.agent-panel .dash-section-head {
+  align-items: flex-start;
+}
+.connection .edit-role {
+  margin-top: 12px;
+  font-size: 0.875rem;
+}
+.brand.long-name {
+  font-size: 1.14rem;
+  letter-spacing: -0.025em;
+}

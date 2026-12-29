@@ -1,0 +1,237 @@
+.orbit-brand-row,
+.al-head,
+.al-actions,
+.al-filters,
+.al-item,
+.al-option,
+.al-panel h2,
+.al-switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.orbit-brand-row,
+.al-option,
+.al-switch {
+  justify-content: space-between;
+}
+.alert-bell {
+  position: relative;
+  flex: none;
+}
+.alert-bell span {
+  position: absolute;
+  right: -2px;
+  top: 0;
+  min-width: 17px;
+  padding: 1px 4px;
+  border-radius: 15px;
+  background: var(--purple);
+  color: white;
+  line-height: 15px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.al-page {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 10px 0 30px;
+}
+.al-head h1 {
+  font-size: 1.52rem;
+  letter-spacing: -0.035em;
+  margin: 0;
+  flex: 1;
+}
+.al-page h2 {
+  font-size: 1.04rem;
+  margin: 8px 0;
+}
+.al-panel {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 19px;
+  padding: 10px 17px;
+}
+.al-panel p,
+.al-page small {
+  display: block;
+  color: var(--secondary);
+  font-size: 0.88rem;
+  line-height: 1.45;
+  font-weight: 430;
+}
+.al-panel p,
+.al-panel > small,
+.al-actions {
+  margin: 8px 0 10px;
+}
+.al-switch {
+  width: 100%;
+  text-align: left;
+  min-height: 54px;
+  padding: 10px 0;
+  font-weight: 550;
+}
+.al-switch small {
+  margin-top: 5px;
+}
+.al-switch i {
+  width: 44px;
+  height: 26px;
+  background: #bfc0cc;
+  border-radius: 24px;
+  padding: 3px;
+  flex: none;
+}
+.al-switch i:after {
+  content: '';
+  display: block;
+  width: 20px;
+  height: 20px;
+  background: white;
+  border-radius: 100%;
+  box-shadow: 0 1px 3px #0002;
+}
+.al-switch[aria-checked='true'] i {
+  background: var(--purple);
+}
+.al-switch[aria-checked='true'] i:after {
+  transform: translateX(18px);
+}
+.al-switch:disabled {
+  opacity: 0.55;
+}
+.al-option,
+.al-times {
+  margin: 6px 0 12px;
+  font-size: 0.88rem;
+}
+.al-option,
+.al-actions,
+.al-filters {
+  flex-wrap: wrap;
+}
+.al-times {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.al-times input,
+.al-option select {
+  display: block;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--wash);
+  padding: 9px;
+  font-size: 16px;
+  max-width: 100%;
+  min-width: 0;
+}
+.al-times input {
+  margin-top: 5px;
+  width: 100%;
+}
+.al-filters {
+  gap: 5px;
+}
+.al-filters button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 10px;
+  font-size: 0.88rem;
+  border-radius: 20px;
+  font-weight: 600;
+}
+.al-filters button[aria-pressed='true'] {
+  color: white;
+  background: var(--ink);
+}
+.al-filters button:not([aria-pressed]) {
+  margin-left: auto;
+  color: var(--purple);
+}
+.al-item {
+  width: 100%;
+  text-align: left;
+  padding: 13px 0;
+}
+.al-item + .al-item,
+.al-switch + .al-switch {
+  border-top: 1px solid var(--line);
+}
+.al-item i {
+  display: grid;
+  place-items: center;
+  background: var(--wash);
+  width: 39px;
+  height: 39px;
+  border-radius: 14px;
+  color: var(--secondary);
+}
+.al-item span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.al-item b {
+  display: block;
+  font-weight: 490;
+  line-height: 1.38;
+  margin-top: 2px;
+}
+.al-item.fresh b {
+  font-weight: 700;
+}
+.al-item.fresh i {
+  background: #f1ecff;
+  color: var(--purple);
+}
+.al-item em {
+  width: 8px;
+  height: 8px;
+  background: var(--purple);
+  border-radius: 50%;
+}
+.al-empty {
+  text-align: center;
+  padding: 35px 4px;
+}
+.al-empty > svg {
+  color: var(--purple);
+}
+@media (max-width: 1070px) {
+  .orbit-brand-row {
+    flex-direction: column;
+  }
+}
+@media (max-width: 370px) {
+  .mobile-head .icon-btn {
+    width: 35px;
+  }
+  .mobile-head .brand {
+    font-size: 1.38rem;
+  }
+  .al-head h1 {
+    font-size: 1.32rem;
+  }
+}
+.al-device.compact {
+  background: #f7f5ff;
+  border-color: #e3dcfa;
+}
+.al-device summary,
+.al-device a {
+  cursor: pointer;
+  font-weight: 600;
+  color: #563cbd;
+  font-size: 0.9rem;
+}
+.al-device details {
+  padding: 8px 0;
+}
+.al-device .al-actions:empty {
+  display: none;
+}

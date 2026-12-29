@@ -1,0 +1,413 @@
+/* Project updates share Orbit's existing card rhythm and touch controls. */
+.work-toolbar,
+.work-toolbar > div:last-child,
+.work-meta,
+.work-totals,
+.work-actions,
+.digest-label,
+.repo-head,
+.repo-head a,
+.item-actions button,
+.work-toolbar strong {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.work-toolbar,
+.repo-head,
+.digest-label {
+  justify-content: space-between;
+}
+.work-toolbar {
+  margin: 15px 0 0;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.work-toolbar > div:first-child,
+.repo-head > div {
+  flex: 1 1 135px;
+  min-width: 0;
+}
+.work-toolbar strong,
+.repo-head a {
+  font-size: 0.94rem;
+  font-weight: 650;
+}
+.repo-head a strong {
+  overflow-wrap: anywhere;
+}
+.work-toolbar > div:last-child {
+  gap: 6px;
+  flex-shrink: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.work-status {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--secondary);
+  line-height: 1.5;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+.work-warning {
+  font-size: 0.85rem;
+  color: #93410c;
+  overflow-wrap: anywhere;
+}
+.work-status .work-warning {
+  display: block;
+}
+.work-meta,
+.work-totals {
+  flex-wrap: wrap;
+  color: var(--secondary);
+  font-size: 0.83rem;
+  line-height: 1.45;
+  gap: 5px 9px;
+  overflow-wrap: anywhere;
+}
+.work-meta strong {
+  font-weight: 650;
+  color: var(--body);
+}
+.work-meta time,
+.digest-label time {
+  margin-left: auto;
+  font-size: 0.79rem;
+  flex-shrink: 0;
+  color: var(--secondary);
+  font-variant-numeric: tabular-nums;
+}
+.work-tag {
+  display: inline-block;
+  font-size: 0.74rem;
+  font-weight: 675;
+  line-height: 1.45;
+  padding: 2px 8px;
+  border-radius: 9px;
+  color: var(--deep);
+  background: var(--tint);
+  max-width: 100%;
+}
+.work-tag.warn {
+  background: #fff1dc;
+  color: #93410c;
+}
+.work-digest .dash-section-head {
+  margin-bottom: 0;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.work-digest .dash-section-head > div {
+  gap: 4px;
+}
+.work-digest .dash-section-head > div > a {
+  color: var(--deep);
+  font-size: 0.89rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+}
+.work-digest .hint {
+  margin: 12px 0;
+  line-height: 1.5;
+}
+.digest-item {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 13px 0;
+}
+.digest-item + .digest-item {
+  border-top: 1px solid var(--line);
+}
+.digest-label strong {
+  font-size: 0.94rem;
+  font-weight: 675;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.digest-label .work-tag {
+  flex-shrink: 0;
+  max-width: 50%;
+}
+.digest-title,
+.project-fact-title,
+.activity-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.digest-title {
+  color: var(--secondary);
+  font-size: 0.87rem;
+}
+.digest-item:hover strong,
+.repo-head a:hover,
+.work-totals a:hover,
+.repo-activity:hover .activity-title {
+  color: var(--deep);
+}
+.work-digest .work-status {
+  margin: 0;
+}
+.project-fact {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+  margin-top: 16px;
+}
+.project-fact-title {
+  font-size: 1rem;
+  line-height: 1.48;
+  color: var(--body);
+}
+.work-totals {
+  margin-top: 5px;
+  gap: 3px 14px;
+}
+.work-totals a {
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+}
+.project-handoff,
+.repo-block {
+  border: 1px solid #e6e6ed;
+  border-radius: 18px;
+  padding: 20px 22px;
+  margin: 16px 0 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.project-handoff {
+  background: #faf9ff;
+  border-color: #e4defb;
+  line-height: 1.5;
+}
+.project-handoff.handled {
+  background: var(--wash);
+  border-color: var(--line);
+  color: var(--secondary);
+}
+.project-handoff p {
+  margin: 12px 0 6px;
+  color: var(--body);
+}
+.project-handoff .work-actions {
+  margin-top: 6px;
+}
+.repo-activity {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  padding: 15px 0;
+  border-top: 1px solid var(--line);
+}
+.repo-activity > svg:first-child {
+  align-self: start;
+  margin-top: 2px;
+  color: var(--deep);
+}
+.repo-activity > svg:last-child {
+  color: var(--muted);
+}
+.repo-activity .work-meta strong {
+  font-size: 0.86rem;
+}
+.repo-activity .work-meta > svg {
+  color: var(--purple);
+}
+.repo-activity .activity-title {
+  margin-top: 4px;
+  color: var(--body);
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+.repo-activity .work-tag.warn {
+  margin-top: 6px;
+}
+.repo-settings {
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 7px;
+}
+.repo-settings summary {
+  cursor: pointer;
+  color: var(--secondary);
+  font-size: 0.87rem;
+  line-height: 1.45;
+  padding: 12px 0 6px;
+  font-weight: 600;
+}
+.repo-settings .hint {
+  margin: 8px 0 14px;
+  line-height: 1.55;
+}
+.repo-settings .task-form {
+  margin-bottom: 12px;
+}
+.work-actions {
+  flex-wrap: wrap;
+  margin-top: 15px;
+  gap: 7px 15px;
+}
+.work-actions .text-button,
+.repo-settings .text-button,
+.expand-work {
+  min-height: 40px;
+  font-size: 0.88rem;
+}
+.project-options {
+  margin-top: 12px;
+}
+.item-detail h2 {
+  font-size: 1.18rem;
+  line-height: 1.4;
+  margin: 9px 0;
+  overflow-wrap: anywhere;
+}
+.item-detail .hint {
+  margin: 6px 0;
+  overflow-wrap: anywhere;
+}
+.item-actions button {
+  padding: 12px 0;
+  font-weight: 550;
+  width: 100%;
+  text-align: left;
+  min-height: 46px;
+  border-bottom: 1px solid var(--line);
+}
+.item-actions button svg {
+  color: var(--purple);
+}
+.item-actions button:last-child {
+  border: 0;
+}
+@keyframes work-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .work-spinning {
+    animation: work-rotate 1.3s linear infinite;
+  }
+}
+@media (max-width: 640px) {
+  .project-handoff,
+  .repo-block {
+    padding: 16px;
+    border-radius: 16px;
+  }
+  .repo-activity {
+    gap: 8px;
+  }
+  .work-toolbar .button,
+  .work-actions .button,
+  .work-toolbar .icon-btn,
+  .repo-head .icon-btn,
+  .work-digest .icon-btn,
+  .repo-settings summary,
+  .work-actions .text-button,
+  .repo-settings .text-button,
+  .expand-work {
+    min-height: 44px;
+  }
+  .work-toolbar .icon-btn,
+  .repo-head .icon-btn,
+  .work-digest .icon-btn {
+    min-width: 44px;
+  }
+  .work-toolbar > div:first-child {
+    flex-basis: 112px;
+  }
+  .work-toolbar {
+    gap: 8px;
+  }
+  .work-totals {
+    column-gap: 12px;
+  }
+  .work-actions {
+    gap: 4px 12px;
+  }
+  .project-fact-title {
+    font-size: 0.96rem;
+  }
+  .repo-settings input,
+  .form.item-detail textarea {
+    font-size: 16px;
+  }
+}
+.repo-options {
+  max-height: min(30vh, 230px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+}
+.repo-options button {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  width: 100%;
+  font-size: 0.9rem;
+  text-align: left;
+  gap: 10px;
+  padding: 10px 12px;
+}
+.repo-options button + button {
+  border-top: 1px solid var(--line);
+}
+.repo-options button span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.repo-options button:hover {
+  background: var(--tint);
+}
+.repo-options .hint {
+  padding: 12px;
+}
+.focus-item.has-source {
+  flex-wrap: wrap;
+  padding: 5px 0;
+}
+.focus-item.has-source label {
+  flex: 1 1 calc(100% - 66px);
+}
+.focus-source {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  max-width: calc(100% - 28px);
+  margin-left: 28px;
+  padding: 5px 0 8px;
+  min-height: 36px;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+  color: var(--deep);
+  font-weight: 600;
+}
+.focus-source:hover {
+  text-decoration: underline;
+}
+.sources small.source-status {
+  white-space: normal;
+  color: var(--secondary);
+  overflow-wrap: anywhere;
+  font-weight: 550;
+  margin-top: 4px;
+}
