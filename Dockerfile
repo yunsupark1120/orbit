@@ -24,7 +24,7 @@ COPY public/notices.txt public/notices.txt
 COPY server server
 COPY common common
 COPY drizzle drizzle
-COPY scripts/local.mjs scripts/
+COPY scripts/local.mjs scripts/orbit.mjs scripts/stdio.mjs scripts/
 RUN chmod -R a+rX /app
 USER node
 EXPOSE 4242

@@ -26,7 +26,7 @@ import {
   IconButton,
 } from './shared.jsx'
 import { profile, configure, accents, dateLabel } from '../common/profile.js'
-import { permissions, defaultScopes } from '../common/permissions.js'
+import { permissions, defaultScopes, roles } from '../common/permissions.js'
 
 export function applyProfile(data) {
   configure(data)
@@ -193,13 +193,7 @@ export function Welcome() {
     </section>
   )
 }
-const presets = [
-  ['Briefing writer', ['publish']],
-  ['Project assistant', ['read', 'projects', 'questions']],
-  ['Publisher', ['read', 'publish', 'edit', 'files']],
-  ['Usage reporter', ['usage']],
-  ['Panel reporter', ['panels']],
-]
+const presets = Object.values(roles).map(({ title, scopes }) => [title, scopes])
 function CopyValue({ label, value, secret }) {
   const { notify } = useOrbit()
   return (

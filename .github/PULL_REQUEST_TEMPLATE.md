@@ -1,14 +1,24 @@
-## What this changes
+## Requested outcome
 
-Describe the workflow and why the change helps. Use invented data in examples and images.
+What should the person using Orbit be able to do? Link the issue if appropriate. Use invented data in examples and screenshots.
+
+## What changed
+
+Explain the behavior and the important decisions. Mention anything intentionally left for a separate change.
 
 ## Verification
 
-- [ ] Ran `npm run check` and reported any skipped checks
-- [ ] Tested affected browser flows and permissions
-- [ ] Documented setup, migration and recovery steps when needed
-- [ ] Reviewed the staged diff for personal data, secrets and unrelated changes
+| Check | Result or reason skipped |
+| --- | --- |
+| Reproduction or acceptance example | |
+| `node scripts/contribute.mjs check` | |
+| Affected browser, permission and failure paths | |
+| Staged diff and privacy review | |
 
-## Notes for existing installations
+## Existing installations
 
-Mention new settings, permissions, external services, costs or data migrations.
+Describe any new settings, permissions, external services, costs, migrations and recovery steps.
+
+## Review handoff
+
+Identify any assumptions or open decisions and what a human should verify. If an agent did some of the work, separate its checks from any human review. Omit private prompts, account names and transcripts.

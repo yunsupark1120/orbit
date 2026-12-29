@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "profile": {
+    "name": "Reading room",
+    "language": "English",
+    "timeZone": "UTC",
+    "accent": "forest",
+    "topics": [
+      "Essays",
+      "Fiction",
+      "Meetings"
+    ],
+    "instructions": "Use plain language. Cite the edition and page when you have them.",
+    "briefingName": "Reading update",
+    "briefing": "Start with the next reading assignment and one discussion question.",
+    "videoInstructions": "Define new terms with a short example."
+  },
+  "layout": "reading"
+}

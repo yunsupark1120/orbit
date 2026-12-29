@@ -4,6 +4,8 @@ Orbit is a small, single-owner application. One Node.js process serves the React
 
 Start with [the local quickstart](../README.md#try-it-locally). This page covers a persistent installation. You can run Orbit without a paid host by keeping it local. A remote agent or phone needs a running, reachable server.
 
+For an agent-managed first install, follow the [setup guide](setup.md). A terminal handoff keeps the owner key out of the installer’s transcript. The local CLI and server must use the same origin and data directory.
+
 ## Choose where data lives
 
 | Installation | Data location | Server process |

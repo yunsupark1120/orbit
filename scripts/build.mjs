@@ -106,6 +106,8 @@ export async function buildOrbit({ dev = false } = {}) {
   await mkdir('dist/server', { recursive: true })
   await writeFile('dist/server/index.js', src)
   await cp('drizzle', 'dist/drizzle', { recursive: true })
+  const metadata = JSON.parse(await readFile('package.json', 'utf8'))
+  await writeFile('dist/server/version', metadata.version + '\n')
   console.log('Orbit Worker built', src.length, 'bytes,', gzipSync(src).length, 'gzip bytes.')
 }
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) await buildOrbit()

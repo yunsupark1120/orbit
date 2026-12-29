@@ -145,6 +145,31 @@ test('Nonlocal HTTP origins and unsafe endpoint configurations are rejected', ()
   assert.throws(() => configuration({ ORBIT_AI_URL: 'https://example.org/v1/chat/completions' }))
   assert.equal(configuration({ ORBIT_ORIGIN: 'http://127.0.0.1:4242' }).secure, false)
 })
+test('Recognizable credentials cannot be shared in the profile or agent instructions', async (t) => {
+  const f = fixture(t)
+  await f.login()
+  const writer = await f.agent('Workshop writer', ['publish'])
+  const failures = [
+    await f.api('/api/profile', { method: 'PUT', data: { briefing: 'Use ' + f.key } }, 400),
+    await f.api(
+      '/api/agents',
+      { data: { name: 'Newsletter', scopes: ['publish'], instructions: writer.token } },
+      400,
+    ),
+    await f.api(
+      '/api/agents',
+      {
+        method: 'PATCH',
+        data: { id: writer.id, version: 1, instructions: 'Bearer ' + 'y'.repeat(40) },
+      },
+      400,
+    ),
+  ]
+  assert.equal(f.sql.prepare('SELECT COUNT(*) n FROM agents').get().n, 1)
+  const guide = await f.tool(writer.token, 'orbit_posting_guide')
+  const output = JSON.stringify([failures, guide])
+  for (const text of [f.key, writer.token, 'y'.repeat(40)]) assert.ok(!output.includes(text))
+})
 test('Only the intended connection receives its own role instructions', async (t) => {
   const f = fixture(t)
   await f.login()

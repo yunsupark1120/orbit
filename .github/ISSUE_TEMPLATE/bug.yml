@@ -9,7 +9,7 @@ body:
     id: version
     attributes:
       label: Orbit version or commit
-      placeholder: v0.1.0
+      placeholder: v0.2.0
     validations:
       required: true
   - type: dropdown
@@ -40,6 +40,11 @@ body:
       label: What happened and what did you expect?
     validations:
       required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: What did you or your agent check?
+      description: Share short, sanitized observations, any checks you could not run and what would show the issue is fixed. Omit private prompts and transcripts.
   - type: checkboxes
     id: privacy
     attributes:

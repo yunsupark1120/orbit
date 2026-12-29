@@ -1,3 +1,4 @@
+import metadata from '../package.json' with { type: 'json' }
 import { announce } from './alerts.js'
 import { shortNotice } from '../common/shorts-guide.js'
 import { formatGuide, INTRO, SITE } from './guide.js'
@@ -243,7 +244,7 @@ export async function mcp(db, principal, r, resources) {
   if (!obj(r) || r.jsonrpc !== '2.0' || typeof r.method !== 'string')
     return failure(r?.id, -32600, 'Invalid JSON-RPC request')
   const { method, id, params = {} } = r
-  const info = { name: 'orbit', title: 'Orbit', version: '0.1.0' }
+  const info = { name: 'orbit', title: 'Orbit', version: metadata.version }
   if (method === 'server/discover')
     return success(
       {

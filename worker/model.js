@@ -2,24 +2,8 @@ import { localDay, profile } from '../common/profile.js'
 import { SITE } from './guide.js'
 import { clipDuration } from './video.js'
 
-export class InputError extends Error {
-  constructor(message, status = 400) {
-    super(message)
-    this.status = status
-  }
-}
-export const requireValue = (ok, message, status) => {
-  if (!ok) throw new InputError(message, status)
-}
-export const obj = (v) => !!v && typeof v === 'object' && !Array.isArray(v)
-export function str(value, key, max, required = false) {
-  if (value == null && !required) return ''
-  requireValue(typeof value === 'string', key + ' must be text.')
-  const v = value.replace(/\r\n?/g, '\n').trim()
-  requireValue(v.length <= max, key + ' must be ' + max + ' characters or fewer.')
-  requireValue(v.length || !required, key + ' is required.')
-  return v
-}
+import { InputError, requireValue, obj, str } from '../common/input.js'
+export { InputError, requireValue, obj, str }
 export const makeId = () => crypto.randomUUID()
 export function getId(v) {
   requireValue(typeof v === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(v), 'Invalid identifier.')

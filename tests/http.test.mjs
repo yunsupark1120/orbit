@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
-import { mkdtempSync, rmSync, statSync } from 'node:fs'
+import { mkdtempSync, rmSync, statSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawn, execFile } from 'node:child_process'
@@ -105,13 +105,17 @@ test('Python connection example only reads the guide', async (t) => {
 test('Fresh setup, restrictive data permissions, migrations and restart preserve records', async (t) => {
   const data = mkdtempSync(join(tmpdir(), 'orbit-test-'))
   t.after(() => rmSync(data, { recursive: true, force: true }))
-  const env = { ORBIT_DATA: data, PATH: process.env.PATH }
-  const init = await run(process.execPath, ['server/admin.mjs', 'init'], { env })
-  assert.match(init.stdout, /orb_owner_/)
-  await assert.rejects(
-    () => run(process.execPath, ['server/admin.mjs', 'init'], { env }),
-    /Already configured/,
-  )
+  const env = { ORBIT_DATA: data, PATH: process.env.PATH, ORBIT_IGNORE_DOTENV: '1' }
+  for (const command of ['init', 'rotate', 'agent']) {
+    await assert.rejects(
+      () => run(process.execPath, ['server/admin.mjs', command, 'Reader', 'read'], { env }),
+      (err) => err.code === 1 && !err.stdout && /private interactive terminal/.test(err.stderr),
+    )
+  }
+  assert.deepEqual(readdirSync(data), [])
+  const init = await run(process.execPath, ['scripts/orbit.mjs', 'setup'], { env })
+  assert.equal(JSON.parse(init.stdout).ownerStep, 'private-terminal')
+  assert.doesNotMatch(init.stdout, /orb_owner_/)
   const db = localEnv(data)
   const expected = db.sql.prepare('SELECT count(*) n FROM migrations').get().n
   db.sql.prepare('INSERT INTO orbit_meta VALUES(?,?)').run('example', 'abc')

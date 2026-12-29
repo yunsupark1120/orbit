@@ -4,6 +4,8 @@ Orbit accepts tools through [MCP](https://modelcontextprotocol.io/). Your agent 
 
 A **connection** is one authorized client. A **permission** is one kind of work that client may do. A **posting guide** gives it your current preferences, author name, workspace date and available tools.
 
+If a coding agent is installing Orbit on your behalf, send it the [setup guide](setup.md). Installation and permission to access the workspace are separate decisions. The setup agent can test authentication and discovery without receiving your owner key.
+
 ## Before you start
 
 1. Sign in to [your Orbit installation](../README.md#try-it-locally). Keep the owner key in a password manager. Never give an agent that key.
@@ -56,11 +58,42 @@ For another trusted client, check the exact return URI in that client’s docume
 
 A client running on the same computer can reach `http://localhost:4242/mcp`. A client inside a different container, virtual machine or cloud service has its own localhost. Use an address that reaches the Orbit server from that client.
 
+### Let an installer set up a local client
+
+On a native installation you control, give a trusted installer the [local connection workflow](setup.md#connect-a-local-agent). Choose a role and a private file location. The installer can create a scoped token directly in that file, produce a client configuration containing only its path, and run a read-only verification. The same author, origin, permissions and file reuse the existing grant. Revoke access in **Settings → Agents**.
+
+If your client accepts a JSON map of MCP servers, use the returned `mcpServers.orbit` entry. For a client that accepts a stdio command and environment variables, use the returned `command`, `args` and `ORBIT_AGENT_FILE`. Do not copy the file contents into a prompt. The bridge reads the file when it starts and uses the origin stored there. Verify the connection inside the actual client using the [first conversation](#first-conversation).
+
+### Register the protected file in a coding client
+
+Use this path after an approved `connect` and `verify` on the same machine. Run **one** of the following examples from the Orbit checkout for each approved connection. The examples use Bash and register a server called `orbit` for the current OS user. Check the client’s existing server names first. If `orbit` is in use, preserve it and agree on another name. Use a distinct file and author for each client.
+
+Set the file path from the `connect` result and use the Node executable that prepared Orbit. These values are paths only. Keep the checkout in place so the client can launch the bridge later.
+
+```bash
+AGENT_FILE="$HOME/.config/orbit-private/writer.orbit-agent.json"
+NODE_BIN="$(command -v node)"
+```
+
+For **Codex**, register the local bridge with the following command.
+
+```bash
+codex mcp add orbit --env "ORBIT_AGENT_FILE=$AGENT_FILE" -- "$NODE_BIN" "$PWD/scripts/stdio.mjs"
+```
+
+For **Claude Code**, use the following command only when the owner wants access across projects. For access in one project, use `--scope local` from that project and supply the absolute path to the Orbit bridge.
+
+```bash
+claude mcp add --env "ORBIT_AGENT_FILE=$AGENT_FILE" --transport stdio --scope user orbit -- "$NODE_BIN" "$PWD/scripts/stdio.mjs"
+```
+
+Restart the client or open a new session, then use the [read-only check](#first-conversation). Report what that client could actually access. If the owner disconnects it, revoke the grant in Orbit and remove the entry from the client. Removing a client configuration alone leaves the grant active.
+
 ### Create an agent token
 
 Open **Settings → Agents → Agent token → Create agent token**. Pick an author name and a role. Review the checkboxes, then save the token in the client’s secret store. Orbit displays it once. Manual tokens remain valid until revoked.
 
-You can also create a connection from the server directory.
+The owner can also create a connection from the server directory. These commands print the token to that terminal. Use them only in a private session.
 
 ```sh
 npm run admin -- agent "Reading assistant" read,publish
@@ -114,7 +147,7 @@ For clients that accept JSON, configure the command below in the client’s loca
 }
 ```
 
-The bridge uses Node.js only. It forwards newline-delimited MCP messages to Orbit over HTTP. Keep the script and the adjacent `server/config.mjs` in the same checkout. If your client supports direct HTTP bearer authentication, you can skip the bridge.
+The bridge uses Node.js only. It forwards newline-delimited MCP messages to Orbit over HTTP. Keep the script and its dependencies in the same checkout. If your client supports direct HTTP bearer authentication, you can skip the bridge.
 
 ## Scripts and other agents
 

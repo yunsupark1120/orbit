@@ -6,7 +6,10 @@
     "node": ">=24.13.0"
   },
   "scripts": {
-    "setup": "node --env-file-if-exists=.env server/admin.mjs init",
+    "orbit": "node scripts/orbit.mjs",
+    "owner": "node scripts/orbit.mjs owner",
+    "contribute": "node scripts/contribute.mjs",
+    "setup": "node scripts/orbit.mjs setup",
     "admin": "node --env-file-if-exists=.env server/admin.mjs",
     "dev": "npm run build && npm start",
     "build": "node scripts/build.mjs",
@@ -28,7 +31,7 @@
     "react": "19.2.6",
     "react-dom": "19.2.6"
   },
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Self-hosted personal dashboard with an MCP server for your agents",
   "license": "MIT",
   "devDependencies": {

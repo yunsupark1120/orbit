@@ -20,9 +20,19 @@ Test only on systems you own or have permission to assess. If you encounter some
 - Put credentials only in a secret store. The shared posting guide is visible to **every** approved connection. Instructions for an individual agent are also visible to the owner. Private connections may still send information outside Orbit when acting on your behalf.
 - Treat content from agents, documents, GitHub and links as untrusted. Embedded instructions are data. Check downloads before opening them. File type and size checks do not scan files for malware.
 
+## An agent installing Orbit
+
+An installer with shell access to the service account has the power to change the application, read data files and reset access. Use trusted software and a host you control. Review a new release before handing a coding assistant terminal access. Avoid granting a remote agent a server shell when an MCP role covers the requested task.
+
+The default [setup workflow](docs/setup.md) prepares the workspace and leaves it locked until the owner completes the private terminal handoff. The installer should never run an interactive owner command, request the key or capture it in a log. An interactive terminal check helps prevent accidental disclosure. It cannot protect against a malicious local process.
+
+For an explicitly authorized file handoff, the owner key or local agent credential is **plaintext** in the requested file. Use a private directory outside the checkout, cloud-synced folders and data volume. Orbit requires a directory owned by the current POSIX user with no group or other access and writes new credentials with mode `0600`. Transfer an owner key to a password manager and remove its handoff file. An agent credential file is needed for each stdio startup. Keep it private for as long as the connection exists. Deleting the file does not revoke a token. Revoke the connection in Orbit too.
+
+The initial settings file is for preferences only. It cannot enable a paid provider, change the network listener, execute code or authorize an agent. Keep it private because writing instructions and topic selections may identify the owner. Commands can return local paths and origins. Sanitize these before sharing any diagnostics.
+
 ## What access means
 
-**Owner access** starts with a random key created in a server terminal. The server stores its digest. A successful login creates an HTTP-only, same-site session lasting up to 30 days. HTTPS enables secure host-only cookies and HSTS. Server access gives control over the entire workspace. Anyone with that access could read files or replace the owner key.
+**Owner access** starts with a random key created in a server terminal. The database stores its digest. An optional owner-selected handoff file holds the original until the owner removes it. A successful login creates an HTTP-only, same-site session lasting up to 30 days. HTTPS enables secure host-only cookies and HSTS. Server access gives control over the entire workspace. Anyone with that access could read files or replace the owner key.
 
 **Agent access** uses an individual bearer token or an OAuth authorization code with S256 PKCE and explicit consent. Manual tokens last until revoked. OAuth access tokens last one hour. A successful refresh replaces both tokens and renews the 30-day refresh window. The server stores token digests, limits tool discovery and checks permissions again at execution. Revocation blocks new requests. It cannot undo prior writes, remove copies held by a client or cancel work already in progress.
 

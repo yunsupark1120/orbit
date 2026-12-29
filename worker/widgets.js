@@ -1,22 +1,9 @@
 import { repository } from '../common/work.js'
-import { defaultWidgets, MODULES } from '../common/layout.js'
+import { normalizeLayout } from '../common/workspace.js'
+import { defaultWidgets } from '../common/layout.js'
 import { validTimer, speeds } from '../common/timer.js'
 import { str, getId, requireValue, obj } from './model.js'
 
-function normalizeLayout(data) {
-  requireValue(obj(data), 'Choose which modules to display.')
-  for (const page of ['dashboard', 'feed']) {
-    const list = data[page]
-    requireValue(
-      Array.isArray(list) &&
-        list.length <= Object.keys(MODULES).length &&
-        new Set(list).size === list.length &&
-        list.every((key) => typeof key === 'string' && Object.hasOwn(MODULES, key)),
-      'Choose valid modules without duplicates.',
-    )
-  }
-  return { dashboard: data.dashboard, feed: data.feed }
-}
 const normalize = {
   layout: normalizeLayout,
   timer(value) {

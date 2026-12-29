@@ -9,6 +9,15 @@ export const permissions = {
   questions: 'Read and answer questions you explicitly share',
   organize: 'Manage layout, marks, archive, reflections, focus and utilities',
 }
+// The web UI and local provisioning CLI offer the same least-privilege starting points.
+export const roles = {
+  reader: { title: 'Reader', scopes: ['read'] },
+  briefing: { title: 'Briefing writer', scopes: ['publish'] },
+  projects: { title: 'Project assistant', scopes: ['read', 'projects', 'questions'] },
+  publisher: { title: 'Publisher', scopes: ['read', 'publish', 'edit', 'files'] },
+  usage: { title: 'Usage reporter', scopes: ['usage'] },
+  panels: { title: 'Panel reporter', scopes: ['panels'] },
+}
 export const defaultScopes = ['read', 'publish']
 export const toolScopes = {
   orbit_posting_guide: [],

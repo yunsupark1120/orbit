@@ -5,6 +5,14 @@ import { defaultScopes } from '../common/permissions.js'
 
 process.umask(0o077)
 const [command, name, grants] = process.argv.slice(2)
+// Refuse before opening the database so redirected recovery commands cannot rotate
+// access and then lose the only copy of a newly generated credential.
+if (['init', 'agent', 'rotate'].includes(command) && !(process.stdin.isTTY && process.stdout.isTTY)) {
+  console.error(
+    'This command displays a credential and requires a private interactive terminal. For unattended installs use node scripts/orbit.mjs setup. See docs/setup.md.',
+  )
+  process.exit(1)
+}
 const cfg = configuration()
 const env = localEnv(cfg.data)
 try {

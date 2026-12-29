@@ -1,0 +1,4 @@
+interface:
+  display_name: "Contribute to Orbit"
+  short_description: "Plan, test and explain a human-requested Orbit change"
+  default_prompt: "Use $orbit-contribute to implement the requested Orbit change, test it in isolation and report the results."

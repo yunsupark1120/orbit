@@ -18,7 +18,12 @@ const root = fileURLToPath(new URL('../', import.meta.url))
 const read = (path) => readFileSync(path, 'utf8')
 test('Local documentation links, example JSON and section anchors are usable', () => {
   let count = 0
-  for (const dir of [root, join(root, 'docs'), join(root, '.github')]) {
+  for (const dir of [
+    root,
+    join(root, 'docs'),
+    join(root, '.github'),
+    ...['orbit-setup', 'orbit-contribute'].map((name) => join(root, '.agents', 'skills', name)),
+  ]) {
     for (const file of readdirSync(dir).filter((name) => name.endsWith('.md'))) {
       const path = join(dir, file)
       const content = read(path)

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.0
+
+Orbit now includes [a setup workflow for agents](docs/setup.md) and [local contributor checks](CONTRIBUTING.md#plan-and-verify-a-contribution).
+
+- Inspect a proposed setup, supply initial preferences from JSON, prepare a private workspace and verify it without publishing sample content. Existing settings and credentials survive retries.
+- Complete owner setup in a private terminal or request a new protected handoff file. Create a separately approved local MCP connection with a named role and optional instructions.
+- Use repository skills and shared instructions across coding assistants. Check changes against an integration branch and hand back evidence for human review.
+
+**Setup change.** `npm run setup` now prepares the app without printing a key. Owners of new instances run `npm run owner` privately. The original `admin` commands that print credentials require an interactive terminal. Headless installers should use the [private file handoff](docs/setup.md#owner-handoff). Existing owners need no new key.
+
+OAuth connections continue to work. No database migration is required from 0.1.0. Back up your workspace and follow [the upgrade guide](docs/hosting.md#upgrade). Rebuild the application before restarting. Run `node scripts/orbit.mjs doctor` and `node scripts/orbit.mjs verify` to check the result.
+
 ## 0.1.0
 
 First standalone release of Orbit. Start with the [quickstart](README.md#try-it-locally).

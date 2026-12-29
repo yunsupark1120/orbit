@@ -87,13 +87,27 @@ export function serve(cfg, backend) {
     },
   )
 }
+export function listen(cfg) {
+  const backend = localEnv(cfg.data)
+  const server = serve(cfg, backend)
+  const stop = () => server.close(() => backend.close())
+  return new Promise((resolve, reject) => {
+    const failed = (error) => {
+      backend.close()
+      reject(error)
+    }
+    server.once('error', failed)
+    server.listen(cfg.port, cfg.host, () => {
+      server.off('error', failed)
+      process.once('SIGTERM', stop)
+      process.once('SIGINT', stop)
+      resolve(server)
+    })
+  })
+}
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   process.umask(0o077)
-  const cfg = configuration(),
-    backend = localEnv(cfg.data)
-  const server = serve(cfg, backend)
-  server.listen(cfg.port, cfg.host, () => console.log('Orbit is ready at ' + cfg.origin))
-  const stop = () => server.close(() => backend.close())
-  process.once('SIGTERM', stop)
-  process.once('SIGINT', stop)
+  const cfg = configuration()
+  await listen(cfg)
+  console.log('Orbit is ready at ' + cfg.origin)
 }

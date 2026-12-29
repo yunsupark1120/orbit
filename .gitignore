@@ -37,3 +37,7 @@ __pycache__/
 *.bundle
 *.bak
 *.crt
+
+# Keep private provisioning files out of source control.
+*.orbit-agent.json
+*.orbit-setup.json

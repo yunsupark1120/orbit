@@ -34,6 +34,7 @@ const problems = []
 const reject = (path, why) => problems.push(why + ' in ' + JSON.stringify(path))
 const allowedRoot = new Set([
   'AGENTS.md',
+  'CLAUDE.md',
   'README.md',
   'CHANGELOG.md',
   'SECURITY.md',
@@ -56,6 +57,7 @@ const patterns = [
     'credential',
     /\b(?:orb_(?:owner|agent|refresh)_|github_pat_|gh[pousr]_|sk-(?:proj-|ant-)?|xox[baprs]-)[\w-]{23,}/,
   ],
+  ['local agent credential', /"token"\s*:\s*"orb_agent_[^"]{20,}"/i],
   ['cloud credential', /\b(?:ASIA|AKIA)[A-Z\d]{16}\b/],
   ['authorization value', /\bBearer [a-zA-Z0-9_.-]{24,}/i],
   ['embedded login', /https?:\/\/[^/\s<>"']+:[^/\s<>"']+@/i],
@@ -80,6 +82,7 @@ for (const p of files) {
       /^(?:common|scripts|server|worker|web|tests|examples|public|drizzle|docs|\.github)\/[a-zA-Z0-9/_.-]+\.(?:mjs|js|jsx|html|svg|css|webmanifest|md|sql|yml|toml|json|py)$/.test(
         p,
       ) ||
+      /^\.agents\/skills\/orbit-(?:setup|contribute)\/(?:SKILL\.md|agents\/openai\.yaml)$/.test(p) ||
       p === 'public/notices.txt' ||
       /^(?:public\/icons|docs\/images)\/[a-z0-9-]+\.png$/.test(p)
     )

@@ -35,3 +35,5 @@
 **/*.tar*
 **/*.tgz
 **/*.crt
+**/*.orbit-agent.json
+**/*.orbit-setup.json

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Set up Orbit"
+  short_description: "Prepare a private Orbit workspace for its owner"
+  default_prompt: "Use $orbit-setup to install and verify a personal Orbit dashboard on the host I choose."

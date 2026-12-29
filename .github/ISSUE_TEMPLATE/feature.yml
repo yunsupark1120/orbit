@@ -16,6 +16,11 @@ body:
     validations:
       required: true
   - type: textarea
+    id: acceptance
+    attributes:
+      label: How could a contributor verify the result?
+      description: Give one example, any existing behavior to preserve and any action that needs your approval.
+  - type: textarea
     id: alternative
     attributes:
       label: What have you tried so far?

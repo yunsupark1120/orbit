@@ -3,10 +3,32 @@
 import { createInterface } from 'node:readline'
 import { configuration } from '../server/config.mjs'
 
-const token = process.env.ORBIT_AGENT_TOKEN
-if (!/^orb_agent_[\w-]{43}$/.test(token || ''))
-  throw Error('Set ORBIT_AGENT_TOKEN to a dedicated agent token.')
-const { origin } = configuration({ ORBIT_ORIGIN: process.env.ORBIT_URL })
+import { readAgentFile } from '../server/private-files.mjs'
+
+function credentials() {
+  const path = process.env.ORBIT_AGENT_FILE
+  if (path) {
+    if (process.env.ORBIT_AGENT_TOKEN) throw Error('Choose one Orbit credential source.')
+    const file = readAgentFile(path)
+    if (
+      process.env.ORBIT_URL &&
+      configuration({ ORBIT_ORIGIN: process.env.ORBIT_URL }).origin !== file.origin
+    )
+      throw Error('Orbit origin differs from the agent file.')
+    return file
+  }
+  const token = process.env.ORBIT_AGENT_TOKEN
+  if (!/^orb_agent_[\w-]{43}$/.test(token || ''))
+    throw Error('Set ORBIT_AGENT_TOKEN or ORBIT_AGENT_FILE.')
+  return { origin: configuration({ ORBIT_ORIGIN: process.env.ORBIT_URL }).origin, token }
+}
+let token, origin
+try {
+  ;({ token, origin } = credentials())
+} catch {
+  console.error('Check the Orbit credential source, file permissions and origin.')
+  process.exit(1)
+}
 for await (const line of createInterface({ input: process.stdin })) {
   let msg
   try {

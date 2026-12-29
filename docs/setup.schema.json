@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Orbit first-run preferences",
+  "description": "Preferences for a new workspace. Agent instructions can be read by every approved connection. Never include credentials.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 32,
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 60,
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "timeZone": {
+          "type": "string",
+          "maxLength": 80,
+          "minLength": 1,
+          "pattern": "\\S",
+          "description": "An IANA time zone recognized by the server, such as UTC."
+        },
+        "language": {
+          "type": "string",
+          "maxLength": 48,
+          "minLength": 1,
+          "pattern": "\\S",
+          "description": "The preferred language for agent writing."
+        },
+        "agentLabel": {
+          "type": "string",
+          "maxLength": 40,
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "briefingName": {
+          "type": "string",
+          "maxLength": 36,
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "instructions": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "briefing": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "videoInstructions": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "accent": {
+          "enum": [
+            "violet",
+            "ocean",
+            "forest",
+            "berry",
+            "ink"
+          ]
+        },
+        "topics": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 36,
+            "pattern": "\\S"
+          }
+        }
+      }
+    },
+    "layout": {
+      "oneOf": [
+        {
+          "enum": [
+            "default",
+            "reading",
+            "projects",
+            "reports",
+            "focus"
+          ]
+        },
+        {
+          "type": "object",
+          "required": [
+            "dashboard",
+            "feed"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "dashboard": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "panels",
+                  "brief",
+                  "days",
+                  "pins",
+                  "usage",
+                  "projects",
+                  "work",
+                  "github",
+                  "materials",
+                  "threads",
+                  "checklist",
+                  "scratch",
+                  "timer",
+                  "shorts",
+                  "links"
+                ]
+              }
+            },
+            "feed": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "panels",
+                  "brief",
+                  "days",
+                  "pins",
+                  "usage",
+                  "projects",
+                  "work",
+                  "github",
+                  "materials",
+                  "threads",
+                  "checklist",
+                  "scratch",
+                  "timer",
+                  "shorts",
+                  "links"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

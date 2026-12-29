@@ -1,4 +1,5 @@
 import { randomBytes, randomUUID, createHash, timingSafeEqual } from 'node:crypto'
+import { containsCredential } from '../common/input.js'
 import { permissions } from '../common/permissions.js'
 export const minute = 60000,
   day = 86400000
@@ -112,7 +113,9 @@ export function loginPage(sql, next = '', message = '') {
   if (!ready)
     return page(
       'Set up your workspace',
-      '<p>Run <code>npm run setup</code> on your server, then reload this page to sign in. Only someone with access to the server can start a workspace.</p>',
+      sql.prepare("SELECT 1 FROM orbit_meta WHERE key='setup:v1'").get()
+        ? '<p>Your workspace is prepared. In your own private terminal, run <code>npm run owner</code> from the Orbit folder. For Docker, use <code>docker compose exec orbit npm run owner</code>.</p><p>Save the key in your password manager and reload this page. Keep the key out of chat.</p>'
+        : '<p>Run <code>npm run setup</code> on your server, then reload this page to sign in. Only someone with access to the server can start a workspace.</p>',
       503,
     )
   return page(
@@ -150,6 +153,7 @@ export function grantInput(name, scopes) {
     typeof name === 'string' &&
       name.trim().length >= 1 &&
       name.length <= 40 &&
+      !containsCredential(name) &&
       !/[\u0000-\u001f\u007f<>\u202a-\u202e\u2066-\u2069]/u.test(name) &&
       !['you', 'owner', 'orbit'].includes(name.trim().toLowerCase()),
     'Choose an agent name up to 40 characters.',
@@ -193,6 +197,7 @@ export function issueAgent(sql, fields, client = null, audience = null) {
 }
 function instructionText(text) {
   must(typeof text === 'string' && text.length <= 3000, 'Use up to 3,000 characters.')
+  must(!containsCredential(text), 'Remove credentials from agent instructions.')
   return text.trim()
 }
 export function editInstructions(sql, fields) {

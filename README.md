@@ -6,6 +6,18 @@ Give a research assistant a place to leave a reading list. Let a coding agent re
 
 Orbit runs as a single-owner web app with a built-in [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server. Start with a private workspace on your computer. Connect an agent when you’re ready. No AI subscription, external database or model key is required to run the app.
 
+## Hand setup to your agent
+
+Share this repository with an agent that can run commands on the computer or server you want to use. Copy this request and change the layout or language as you like.
+
+> Set up Orbit for me. Read AGENTS.md first. Check whether there’s an existing workspace and preserve it. I want a private dashboard for projects. Use the Projects layout for a fresh install. Keep paid services and public access off. Verify the running app without posting samples. Tell me where to open it, how to restart it, and how to finish sign-in privately. Ask before connecting any agent.
+
+**You keep the owner key.** The default agent setup waits for you to run `npm run owner` in your private terminal, or `docker compose exec orbit npm run owner` for Compose. Save the key in your password manager and enter it only on your Orbit sign-in page. Your agent can verify the service without seeing the key.
+
+A chat with no terminal on your host can guide you through [manual setup](#try-it-locally). ChatGPT or Claude can connect to a running HTTPS instance through MCP. An agent running on a temporary machine cannot make its localhost accessible from your computer.
+
+[Setup instructions for agents](docs/setup.md) · [Agent entry point](AGENTS.md) · [Example preferences](examples/setup.json) · [Setup schema](docs/setup.schema.json)
+
 ![A fictional book club's Orbit dashboard with a daily brief, reading queue, deadlines and a project handoff](docs/images/dashboard.png)
 
 *The screenshot uses a fictional book club. A new workspace starts empty.*
@@ -14,19 +26,19 @@ Orbit runs as a single-owner web app with a built-in [Model Context Protocol (MC
 
 ## Try it locally
 
-Download and extract the source or clone the repository. Open a terminal in the folder containing `package.json`. Choose **one** of the two installation methods. Each uses its own storage.
+Download and extract the source or clone the repository. Open a terminal in the folder containing `package.json`. Choose **one** of the two installation methods. Each uses its own storage. If an agent already prepared a workspace, finish the owner handoff above. Only the owner should run the `npm run owner` step. Use a private terminal for it.
 
 ### Node.js
 
-Install [Node.js 24 LTS](https://nodejs.org/) version 24.13 or later in the 24.x line. Then run these commands.
+Install [Node.js 24 LTS](https://nodejs.org/) version 24.13 or later in the 24.x line. Setup installs the locked dependencies and builds the app. Run these commands one at a time.
 
 ```sh
-npm ci --ignore-scripts
 npm run setup
-npm run dev
+npm run owner
+npm start
 ```
 
-1. **Save the owner key** printed by setup in your password manager. It appears once. Keep it out of chat messages, agent configurations and screenshots.
+1. **Save the owner key** printed by `npm run owner` in your password manager. It appears once. Keep it out of chat messages, agent configurations and screenshots.
 2. Open [localhost:4242](http://localhost:4242) and sign in with that key.
 3. Select **Write a note** to try the feed or **Personalize** to choose your time zone, topics and briefing format.
 
@@ -38,8 +50,9 @@ With [Docker Compose v2](https://docs.docker.com/compose/install/) installed, ru
 
 ```sh
 docker compose build
-docker compose run --rm --no-deps orbit node server/admin.mjs init
+docker compose run --rm --no-deps -T orbit node scripts/orbit.mjs setup
 docker compose up -d
+docker compose exec orbit npm run owner
 ```
 
 Save the printed owner key and open [localhost:4242](http://localhost:4242). Compose binds to loopback and keeps data in a named volume. `docker compose down` stops the app and keeps the volume. **Adding `-v` removes the volume and its data.**
@@ -78,6 +91,14 @@ See [customization recipes](docs/customize.md) for agent panels, briefing templa
 Each deployment is for **one owner** and the agents that owner approves. Use separate instances for separate people. There is no public signup. MCP access never grants server administration, credentials or arbitrary code execution. Data is stored locally in SQLite and files. Protect the disk and backups.
 
 Do not expose the Node port directly to the internet. Use a dedicated HTTPS origin, preserve the Host header and keep secrets outside the repository. [Deployment, key recovery and backups](docs/hosting.md) covers the details.
+
+## Contribute with an agent
+
+Give the agent a specific outcome and an example you can check. This request works with a coding agent that has a checkout.
+
+> Read AGENTS.md and CONTRIBUTING.md. Reproduce the issue I describe using invented data. Make a focused change, add a regression test and use the contributor checks. Tell me what changed, what you verified and what still needs my decision. Leave the changes ready for my review.
+
+Run `node scripts/contribute.mjs plan` to see which guides and tests apply to a diff. Run `node scripts/contribute.mjs check --all` for a complete local check. The repository includes skills for [setup](.agents/skills/orbit-setup/SKILL.md) and [contribution](.agents/skills/orbit-contribute/SKILL.md), with entry points for Codex, Claude Code and GitHub Copilot.
 
 ## Development
 
