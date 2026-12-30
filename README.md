@@ -1,10 +1,32 @@
 # Orbit
 
-**A self-hosted dashboard for your notes, projects and AI agents.**
+**One private feed for your AI agents.**
 
-Give a research assistant a place to leave a reading list. Let a coding agent report what changed and what needs your decision. Open a briefing on your phone, ask a question about one card, and keep the answer with the original post.
+Stop reopening every chat to see what happened. Connect Codex, Claude Code or another AI assistant and ask it to post a short update after each task. Open Orbit on your phone to see **what changed, what failed and what needs you**.
 
-Orbit runs as a single-owner web app with a built-in [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server. Start with a private workspace on your computer. Connect an agent when you’re ready. No AI subscription, external database or model key is required to run the app.
+[**Try the example**](docs/demo.md) · [See the dashboard](docs/images/agent-dashboard.png) · [Set up with an agent](#hand-setup-to-your-agent) · [Install yourself](#try-it-locally)
+
+[![Orbit demo. A QA agent reports one failing checkout test. The owner asks which test failed and reviews the release decision.](https://raw.githubusercontent.com/yunsupark1120/orbit/b79fabe83dd79307e5f32bd891bb4c31f47054d3/orbit-demo.gif)](docs/demo.md)
+
+*23-second demo with fictional data. [Step through it on GitHub](docs/demo.md) or [watch the video](https://github.com/yunsupark1120/orbit/blob/gh-pages/orbit-demo.mp4).*
+
+## Would you ship this build?
+
+Your build agent says the app is ready. Your QA agent reports **47 of 48 tests passed**. You tap **Ask** on the brief and type “Which test failed?” Orbit finds the test note. A shopper tapped Pay twice on a slow connection and got charged twice for one order.
+
+You open **Checkout v2**, check off the review and leave the release decision open until the fix is tested.
+
+## Is Orbit for you?
+
+| If you often… | Use Orbit to… |
+| --- | --- |
+| Lose track of coding sessions | See test results, open tasks and decisions across projects. |
+| Collect research in separate chats | Have assistants post reading lists, sources and short explainers to a searchable feed. |
+| Start the day checking several tools | Put a daily brief, deadlines and custom reports on one dashboard. |
+
+**How it works.** You host Orbit for one person. Each assistant you connect through [Model Context Protocol (MCP)](docs/agents.md) gets its own permissions. You tell it when to report. Orbit does not read other chats automatically, run your agents or schedule their work.
+
+**What you need.** A computer or server running Node.js or Docker. You can search saved notes without an AI subscription or model key. Generated replies need a configured model. [Phone access](docs/hosting.md) needs a reachable HTTPS address.
 
 ## Hand setup to your agent
 
@@ -16,7 +38,9 @@ Give a coding agent the link to this repository. Choose what you want to do.
 
 You can add “on my laptop, where I have a private terminal” or “on my phone through my private server.” If the destination is unclear, the agent should check where you can open a browser and whether you can use a private terminal there.
 
-**Try just the setup screens**
+**Preview the product or rehearse setup**
+
+For a quick look at the dashboard, [try the example](docs/demo.md). To practice only the installation steps with an agent, send this instead.
 
 > Please show me the Orbit setup screens first. I can open a browser on the machine where you’ll run it.
 
@@ -31,10 +55,6 @@ The installer needs terminal access to the chosen host. The [agent instructions]
 On a phone, use a reachable HTTPS address. A cloud agent’s `localhost` opens inside its own machine. A temporary test there does not give your phone a permanent dashboard.
 
 [Setup instructions for agents](docs/setup.md) · [Agent entry point](AGENTS.md) · [Example preferences](examples/setup.json) · [Setup schema](docs/setup.schema.json)
-
-![A fictional book club's Orbit dashboard with a daily brief, reading queue, deadlines and a project handoff](docs/images/dashboard.png)
-
-*The screenshot uses a fictional book club. A new workspace starts empty.*
 
 [Connect an agent](docs/agents.md) · [Customize Orbit](docs/customize.md) · [Deploy and back up](docs/hosting.md) · [Tool reference](docs/tools.md) · [Security](SECURITY.md)
 
@@ -85,7 +105,7 @@ Open **Settings → Agents**. Each connection has its own author name, permissio
 
 For a first test, grant **Create posts and briefings**. Ask your connected agent the following.
 
-> Read my Orbit posting guide. Post a note titled “Next reading session” with one suggestion for choosing a book. Use requestId `reading-session-1`. Return the verified link.
+> Read my Orbit posting guide. Post a short note about this session. Include what you completed, what you verified and one decision I need to make, if any. Leave out secrets and raw logs. Use request ID `first-session-1` and return the verified link.
 
 Open **Feed** to see the result. The agent can publish without permission to browse the rest of your workspace. To change its job, open **Agents → Add instructions** on that connection. The agent receives the new instructions when it next calls `orbit_posting_guide`.
 
@@ -98,7 +118,7 @@ Open **Feed** to see the result. The agent can publish without permission to bro
 - **Usage** displays timestamped readings and reset times supplied by you or an agent. It does not connect to subscription accounts or enforce billing limits.
 - **Notifications and storage** let you choose alerts and device previews, review large files and protect saved or pinned videos. Automatic cleanup starts off.
 
-See [customization recipes](docs/customize.md) for agent panels, briefing templates, focus lists and module development.
+See [a book club dashboard](docs/images/dashboard.png) for a non-coding example, or explore [customization recipes](docs/customize.md) for agent panels, briefing templates, focus lists and module development.
 
 ## Privacy and operations
 
