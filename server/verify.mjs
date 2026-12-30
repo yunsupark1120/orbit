@@ -111,13 +111,13 @@ export async function verify(opts, defaultOrigin, { listener, container = false 
   const home = await probe('/')
   const ready = home.status === 200 && home.raw.includes('action="/auth/login"')
   const marker =
-    home.status === 200 && home.raw.match(/data-orbit-setup="(browser|terminal|prepare)"/)?.[1]
+    home.status === 200 && home.raw.match(/data-orbit-setup="(browser|terminal|prepare|trial)"/)?.[1]
   const legacy = home.status === 503 && home.raw.includes('Set up your workspace')
   const pending = marker || legacy
   const ownerStep = ready
     ? 'none'
-    : marker === 'browser'
-      ? 'browser'
+    : marker === 'browser' || marker === 'trial'
+      ? marker
       : marker === 'prepare' || (legacy && home.raw.includes('npm run setup'))
         ? 'prepare'
         : 'private-terminal'
@@ -162,6 +162,7 @@ export async function verify(opts, defaultOrigin, { listener, container = false 
     httpStatus: home.status,
     checkedVia: listener ? 'listener' : 'origin',
     ownerStep,
+    ...(ownerStep === 'trial' ? { temporary: true, installed: false } : {}),
     handoff: handoff(origin, ownerStep, {
       container,
       listener: !!listener,

@@ -3,6 +3,7 @@ import {
   digest,
   random,
   form,
+  isTrial,
   minute,
   must,
   openSession,
@@ -44,17 +45,20 @@ function activeRequest(req, sql, cfg) {
     .get(reference(cfg.origin, code), digest(token), Date.now())
   return row ? { ...row, code } : null
 }
-function codePage(request, waiting = false) {
+function codePage(request, trial, waiting = false) {
   const remaining = Math.max(1, Math.ceil((request.expires - Date.now()) / minute))
   const approved = request.type === 'owner-approved'
   const code = request.code.match(/.{4}/g).join('-')
   return page(
     approved ? 'Browser approved' : 'Pair this browser',
-    (waiting
-      ? '<p role="status">Waiting for your installer to approve this code. Try again after they confirm.</p>'
-      : '') +
+    (trial ? '<p><strong>Setup trial</strong> · No key or account will be created.</p>' : '') +
+      (waiting
+        ? '<p role="status">Waiting for your installer to approve this code. Try again after they confirm.</p>'
+        : '') +
       (approved
-        ? '<p>Finish setup here to receive your private owner key.</p>'
+        ? trial
+          ? '<p>Finish the trial in this browser.</p>'
+          : '<p>Finish setup here to receive your private owner key.</p>'
         : '<p>Send only this setup code to the agent installing Orbit in your private conversation.</p>' +
           '<code class="code" translate="no">' +
           code +
@@ -70,7 +74,7 @@ function codePage(request, waiting = false) {
 }
 function requestCode(req, sql, cfg) {
   const existing = activeRequest(req, sql, cfg)
-  if (existing) return codePage(existing)
+  if (existing) return codePage(existing, isTrial(sql))
   sql
     .prepare("DELETE FROM grants WHERE type IN ('owner-request','owner-approved') AND expires<=?")
     .run(Date.now())
@@ -84,7 +88,7 @@ function requestCode(req, sql, cfg) {
   sql
     .prepare("INSERT INTO grants (digest,type,value,expires) VALUES(?,'owner-request',?,?)")
     .run(reference(cfg.origin, code), digest(token), expires)
-  const res = codePage({ code, expires })
+  const res = codePage({ code, expires }, isTrial(sql))
   res.headers.set('set-cookie', cookie(cfg, token))
   return res
 }
@@ -128,7 +132,9 @@ export function approveRequest(sql, cfg, raw) {
     approved: true,
     expiresAt: new Date(row.expires).toISOString(),
     owner: 'pending',
-    next: 'Ask the owner to select Finish setup in the same browser and save the key privately. Then run verify.',
+    next: isTrial(sql)
+      ? 'Ask the owner to select Finish setup to end the rehearsal. Stop the trial with Ctrl+C when done.'
+      : 'Ask the owner to select Finish setup in the same browser and save the key privately. Then run verify.',
   }
 }
 function finish(req, sql, cfg) {
@@ -139,7 +145,17 @@ function finish(req, sql, cfg) {
       '<p>Use the same browser with cookies enabled. If the code expired, request another.</p><a class="action" href="/">Back to setup</a>',
       409,
     )
-  if (request.type !== 'owner-approved') return codePage(request, true)
+  const trial = isTrial(sql)
+  if (request.type !== 'owner-approved') return codePage(request, trial, true)
+  if (trial) {
+    sql.prepare("DELETE FROM grants WHERE type IN ('owner-request','owner-approved')").run()
+    const result = page(
+      'Trial complete',
+      '<p>Your installer approved this browser. On a real installation, you would now save your private owner key.</p><p>No account or key was created. You can close this tab and ask your installer to stop the trial.</p>',
+    )
+    result.headers.append('set-cookie', cookie(cfg))
+    return result
+  }
   const key = writeOwner(sql)
   const res = page(
     'Save your owner key',

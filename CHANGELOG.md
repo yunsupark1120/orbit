@@ -4,8 +4,10 @@
 
 - Start with the [installation guide](docs/setup.md). `plan` and `doctor` identify the storage directory, listener, layout and build. `up` starts the app and checks the local listener. `verify` returns instructions for the owner.
 - Use [browser setup](docs/setup.md#browser-setup) when the owner has no terminal. The installer approves a short code and only the requesting browser receives the private key. The default remains a private terminal.
-- Run `node scripts/orbit.mjs trial` for a temporary check that leaves no running server, account or test database. Docker builds now assemble the runtime files in fewer layers.
+- Run `node scripts/orbit.mjs trial` for a temporary check that leaves no running server, account or test database. Add `--browser` to [rehearse the owner handoff](docs/setup.md#rehearse-browser-setup) until you stop the temporary server. Docker builds now assemble the runtime files in fewer layers.
 - A healthy, unclaimed setup page returns HTTP 200. Check `ready` and `ownerStep` to distinguish an unclaimed workspace from one ready for sign-in. Private routes remain protected.
+
+**Command change.** `npm run verify` checks the live service. Existing build pipelines should replace the old artifact check with `npm run verify:artifact`. `npm run check` still validates the build without a running installation.
 
 No database migration or owner key change is required from 0.2.0. [Back up and rebuild](docs/hosting.md#upgrade) before starting the new release.
 

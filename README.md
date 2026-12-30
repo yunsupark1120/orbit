@@ -12,7 +12,7 @@ Send your coding agent this repository link and one sentence.
 
 > Please set up Orbit for me.
 
-If you know where you’ll open Orbit, add “on this computer” or “on my phone through my private server.” The [agent instructions](AGENTS.md) cover the rest. The installer needs terminal access to the chosen host. A chat with no terminal can guide you through [manual setup](#try-it-locally).
+You can add “on my laptop, where I have a private terminal” or “on my phone through my private server.” If the destination is unclear, the agent should check where you can open a browser and whether you can use a private terminal there. The [agent instructions](AGENTS.md) cover the rest. The installer needs terminal access to the chosen host. A chat with no terminal can guide you through [manual setup](#try-it-locally).
 
 **You keep the owner key.** On your computer, run `npm run owner` privately when prompted. If you only have a browser, ask for [browser setup](docs/setup.md#browser-setup). Tap **Get setup code**, send the short code to your installer in the same private conversation, then tap **Finish setup**. Save the owner key in your password manager. Never send the key to the installer.
 
@@ -28,7 +28,9 @@ On a phone, use a reachable HTTPS address. A cloud agent’s `localhost` opens i
 
 ## Try it locally
 
-Download and extract the source or clone the repository. Open a terminal in the folder containing `package.json`. Choose **one** of the two installation methods. Each uses its own storage. If an agent already prepared a workspace, finish the owner handoff above. Only the owner should run the `npm run owner` step. Use a private terminal for it.
+**Just exploring?** On a computer with Node.js 24.13 or newer and npm, run `node scripts/orbit.mjs trial --browser` in the repository folder to try the [browser setup screens](docs/setup.md#isolated-trial). This rehearsal creates no owner or login. Stop it with Ctrl+C. For the full dashboard, use one of the following methods.
+
+Download and extract the source or clone the repository. Open a terminal in the folder containing `package.json`. Choose **one** installation method. Each uses its own storage. If an agent already prepared a workspace, finish the owner handoff above. Only the owner should run the `npm run owner` step. Use a private terminal for it.
 
 ### Node.js
 

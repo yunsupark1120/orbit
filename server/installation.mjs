@@ -68,6 +68,14 @@ export function handoff(origin, step, { container = false, listener = false, rem
       'Check ' +
       origin +
       ' from your device.'
+  if (step === 'trial')
+    return {
+      access: reachability(origin),
+      step,
+      message:
+        access +
+        ' This is a temporary setup trial. Use Get setup code to rehearse browser approval. No key or account will be created. Stop the trial with Ctrl+C when done.',
+    }
   const command = container ? 'docker compose exec orbit npm run owner' : 'npm run owner'
   const terminal = remote
     ? 'For Node use npm run owner. For Compose use docker compose exec orbit npm run owner.'

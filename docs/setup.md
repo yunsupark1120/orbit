@@ -16,7 +16,11 @@ Use the destination the owner already chose. If all you received was a link, sta
 | Only an isolated coding environment | Run a trial. Ask which computer or server should host the actual installation. A local address in your sandbox cannot open directly on their device. |
 | An existing installation | Inspect that host with `node scripts/orbit.mjs doctor` or verify the known URL. Keep its storage, credentials and layout. |
 
-A useful question when the destination is missing is “Where will you use Orbit, on this computer or on another device like your phone?” If the owner only has a browser, they still need an installer with trusted terminal access to the host.
+If the destination or access method is unclear, name the machine you can use and ask one question.
+
+> I can run Orbit on the development server. Can you open a browser and private terminal there, just a browser, or neither?
+
+Use the actual machine name or description. If they can only use a phone or a separate computer, agree on a reachable host before installing. If the owner only has a browser, they still need an installer with trusted terminal access to the host.
 
 Use one server process per data directory. Never guess a public address, take over an occupied port or enable billing to make a demo work. Hosted clients need their own path to the MCP endpoint. A private preview login may prevent these clients from reaching it.
 
@@ -27,6 +31,19 @@ node scripts/orbit.mjs trial
 ```
 
 On Node.js 24.13 or newer, this installs missing dependencies and builds the app in a clean checkout when needed. It ignores the host’s Orbit settings, starts on a temporary loopback port, checks the setup page, OAuth discovery and MCP authentication, then closes the server and removes its test database. No owner or agent is created. The project build and dependencies remain. A successful result has `installed: false` and `listening: false`.
+
+### Rehearse browser setup
+
+If the owner wants to try the setup screens and can open a browser **on the installation machine**, run this command in a foreground terminal.
+
+```sh
+node scripts/orbit.mjs trial --browser
+```
+
+1. Leave the process open. Send the owner the returned `origin` and say this is a local rehearsal. The temporary server picks an available loopback port. No existing Orbit address, database or credentials are needed.
+2. The owner can explore the first screen or select **Get setup code**. If they send their code in your private conversation, run the returned `approval.command` with `approval.args`, replacing `OWNER_CODE` with their code. Apply the returned `approval.env` only to that one child process. Keep the trial separate from your regular shell settings. Never retrieve the code yourself.
+3. The owner selects **Finish setup** in that browser. The trial confirms approval and stops before creating a key, session or account. To see the dashboard, make a regular installation.
+4. Stop the foreground trial with Ctrl+C to close its listener and remove its temporary data. A normal shutdown removes the test database even if approval never happens. `verify --url <trial-origin>` reports `temporary: true` and `ownerStep: "trial"` while running.
 
 ## Node.js
 
@@ -42,7 +59,7 @@ node scripts/orbit.mjs up
 3. `up` installs locked dependencies with lifecycle scripts disabled on a fresh checkout, builds if needed, prepares SQLite and starts a foreground server. It returns a single JSON line with `listening: true` and the local checks in `verification`. Leave the process running. Ctrl+C stops it.
 4. In another terminal with the same settings, run `node scripts/orbit.mjs verify`. Check the exact address with the owner and continue to the [owner handoff](#owner-handoff).
 
-For a managed process, replace `up` with `setup`, then use `npm start` under the chosen service manager. `npm run setup` is equivalent to `node scripts/orbit.mjs setup` with npm’s usual headings. On subsequent starts use `npm start`. Rebuild explicitly with `npm run build` after editing source within the same release.
+For a managed process, replace `up` with `setup`, then use `npm start` under the chosen service manager. `npm run setup` is equivalent to `node scripts/orbit.mjs setup` with npm’s usual headings. `npm run verify` checks the running service. Use `npm run verify:artifact` to validate the local build without a server. On subsequent starts use `npm start`. Rebuild explicitly with `npm run build` after editing source within the same release.
 
 The default URL is [localhost:4242](http://localhost:4242). The default data directory is `~/.local/share/orbit`. Use an absolute `ORBIT_DATA` path outside the checkout when changing it. Use the same environment in every terminal. Shell variables take precedence over a private `.env`. Preserve any existing configuration.
 

@@ -11,7 +11,7 @@ const boolean = { type: 'boolean' }
 const setup = { layout: string, config: string, 'owner-key-file': string, 'owner-browser': boolean }
 const commands = {
   help: {},
-  trial: {},
+  trial: { browser: boolean },
   plan: setup,
   setup,
   up: setup,
@@ -70,7 +70,7 @@ await command(known ? action : 'unknown', async () => {
   }
   if (action === 'trial') {
     const { trial } = await import('../server/trial.mjs')
-    return trial()
+    return trial(opts)
   }
   const {
     configured,

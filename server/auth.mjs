@@ -65,9 +65,13 @@ export async function payload(req) {
   } catch {}
   fail('Invalid request.')
 }
+export function isTrial(sql) {
+  return !!sql.prepare("SELECT 1 FROM orbit_meta WHERE key='setup:trial'").get()
+}
 // Caller owns the transaction. All three initial handoffs invalidate outstanding
 // approvals before the first owner can sign in. Only recovery may replace a key.
 export function writeOwner(sql, replace = false) {
+  must(!isTrial(sql), 'A setup trial cannot create an owner.', 409)
   if (!replace)
     must(
       !sql.prepare("SELECT 1 FROM credentials WHERE key='owner'").get(),
@@ -124,23 +128,30 @@ export function setupStep(sql) {
 function setupPage(step) {
   const terminal =
     '<p>In a private terminal on the server, open the Orbit folder and run</p><pre>npm run owner</pre><p>For Docker Compose, use</p><pre>docker compose exec orbit npm run owner</pre><p>Save the owner key in your password manager. Keep it out of chat.</p><a class="action" href="/">Continue to sign-in</a>'
+  const button =
+    '<form method="post" action="/auth/setup/request"><button>Get setup code</button></form>'
   const details = {
+    trial:
+      '<p>Try pairing this browser with your installer. This temporary trial ends before a key or account is created.</p>' +
+      button,
     prepare:
       '<p>The server is running. Ask your installer to prepare the workspace with <code>npm run setup</code> on this host.</p><a class="action" href="/">Check again</a>',
     terminal,
     browser:
-      '<p>Get a code to pair this browser with your installer. You’ll receive your private owner key here after approval.</p><form method="post" action="/auth/setup/request"><button>Get setup code</button></form><details><summary>Use a private terminal instead</summary>' +
+      '<p>Get a code to pair this browser with your installer. You’ll receive your private owner key here after approval.</p>' +
+      button +
+      '<details><summary>Use a private terminal instead</summary>' +
       terminal +
       '</details>',
   }
   return page(
-    'Set up your workspace',
+    step === 'trial' ? 'Try browser setup' : 'Set up your workspace',
     '<section data-orbit-setup="' + step + '">' + details[step] + '</section>',
   )
 }
 export function loginPage(sql, next = '', message = '') {
   const step = setupStep(sql)
-  if (step !== 'complete') return setupPage(step)
+  if (step !== 'complete') return setupPage(isTrial(sql) ? 'trial' : step)
   return page(
     'Welcome back',
     '<p>Sign in with the owner key you saved during setup.</p><form method="post" action="/auth/login"><input type="hidden" name="next" value="' +

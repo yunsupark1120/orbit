@@ -114,7 +114,7 @@ test('Plan validates the public example without creating any files or exposing p
   f.cli(['owner'], undefined, 'PRIVATE_TERMINAL')
   assert.ok(!existsSync(f.store))
 })
-test('Setup applies the owner’s preferences once and preserves edits, keys and layout on retry', (t) => {
+test('Setup applies the owner’s preferences once and preserves edits, keys and layout on retry', async (t) => {
   const f = isolated(t)
   const config = JSON.stringify({
     schemaVersion: 1,
@@ -157,6 +157,8 @@ test('Setup applies the owner’s preferences once and preserves edits, keys and
     undefined,
     'OWNER_REQUIRED',
   )
+  // A developer can be running Orbit on the default port while these tests run.
+  await useAvailablePort(f)
   assert.equal(f.cli(['doctor']).next, 'private-owner-handoff')
 })
 test('Installer fails closed on other data, wrong origin, links and unsupported schemas', (t) => {
@@ -241,7 +243,7 @@ test(
     assert.equal(db.prepare('SELECT count(*) n FROM agents WHERE revoked IS NULL').get().n, 0)
   },
 )
-async function start(f, flags = [], externalOrigin) {
+async function useAvailablePort(f, externalOrigin) {
   const portServer = createServer().listen(0, '127.0.0.1')
   await once(portServer, 'listening')
   const port = String(portServer.address().port)
@@ -249,6 +251,10 @@ async function start(f, flags = [], externalOrigin) {
   await once(portServer, 'close')
   const origin = 'http://127.0.0.1:' + port
   Object.assign(f.env, { ORBIT_PORT: port, ORBIT_ORIGIN: externalOrigin || origin })
+  return origin
+}
+async function start(f, flags = [], externalOrigin) {
+  const origin = await useAvailablePort(f, externalOrigin)
   const server = spawn(process.execPath, [script, 'up', '--layout', 'projects', ...flags], {
     env: f.env,
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -454,6 +460,102 @@ test('A disposable trial ignores the operator environment, removes temporary dat
   assert.deepEqual(readdirSync(dir), [])
   assert.ok(!existsSync(f.store))
   f.cli(['trial', '--owner-key-file', f.owner], undefined, 'INVALID_ARGUMENTS')
+})
+test('An interactive trial rehearses approval on an isolated port without creating an account', async (t) => {
+  const f = isolated(t)
+  const dir = join(f.dir, 'interactive-trial')
+  mkdirSync(dir)
+  f.cli(['setup'])
+  const env = {
+    ...f.env,
+    TMPDIR: dir,
+    TEMP: dir,
+    TMP: dir,
+    ORBIT_ORIGIN: 'invalid',
+    ORBIT_AI_URL: 'invalid',
+  }
+  const server = spawn(process.execPath, [script, 'trial', '--browser'], {
+    env,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
+  try {
+    const lines = createInterface({ input: server.stdout })
+    const [line] = await once(lines, 'line', { signal: AbortSignal.timeout(12000) })
+    const result = JSON.parse(line)
+    assert.ok(
+      result.ok && result.temporary && result.listening && !result.installed && !result.ownerCreated,
+    )
+    assert.match(result.origin, /^http:\/\/127\.0\.0\.1:\d+$/)
+    assert.match(result.next, /Ctrl\+C/)
+    assert.equal(result.ownerStep, 'trial')
+    assert.ok(!line.includes('orb_owner_'))
+    const { origin, approval } = result
+    assert.equal(approval.command, process.execPath)
+    assert.deepEqual(approval.args, [resolve(script), 'approve-owner', '--code', 'OWNER_CODE'])
+    const [subdir] = readdirSync(dir)
+    assert.ok(subdir.startsWith('orbit-trial-'))
+    const db = new DatabaseSync(join(dir, subdir, 'orbit.sqlite'), { readOnly: true })
+    try {
+      const info = f.cli(['verify', '--url', origin])
+      assert.equal(info.ownerStep, 'trial')
+      assert.ok(info.temporary && !info.installed && !info.ready)
+      assert.match(info.handoff.message, /temporary setup trial/)
+      const check = spawnSync(
+        posix ? 'npm' : 'npm.cmd',
+        ['run', '--silent', 'verify', '--', '--url', origin],
+        {
+          env: f.env,
+          shell: !posix,
+          encoding: 'utf8',
+          timeout: 10000,
+        },
+      )
+      assert.equal(check.status, 0)
+      assert.deepEqual(JSON.parse(check.stdout), info)
+      const home = await (await fetch(origin)).text()
+      assert.match(home, /Try browser setup/)
+      assert.ok(!home.includes('npm run owner'))
+      const post = (step, cookie = '') =>
+        fetch(origin + '/auth/setup/' + step, {
+          method: 'POST',
+          headers: { origin, cookie },
+          body: new URLSearchParams(),
+        })
+      const response = await post('request')
+      const html = await response.text()
+      assert.match(html, /Setup trial/)
+      const code = html.match(/[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{4}/)?.[0]
+      const cookie = response.headers.get('set-cookie').split(';')[0]
+      assert.match(await (await post('finish', cookie)).text(), /Waiting for/)
+      f.cli(['approve-owner', '--code', code], undefined, 'OWNER_STATE')
+      const approvalResult = spawnSync(approval.command, [...approval.args.slice(0, -1), code], {
+        env: { ...env, ...approval.env },
+        encoding: 'utf8',
+        timeout: 10000,
+      })
+      assert.equal(approvalResult.status, 0)
+      assert.match(JSON.parse(approvalResult.stdout).next, /rehearsal/)
+      const done = await post('finish', cookie)
+      assert.equal(done.status, 200)
+      assert.match(await done.text(), /No account or key was created/)
+      assert.equal(done.headers.getSetCookie().length, 1)
+      assert.match(done.headers.get('set-cookie'), /Max-Age=0/)
+      assert.equal((await post('finish', cookie)).status, 409)
+      assert.equal((await fetch(origin + '/api/agents')).status, 401)
+      for (const table of ['credentials', 'agents', 'sessions', 'grants'])
+        assert.equal(db.prepare('SELECT count(*) n FROM ' + table).get().n, 0)
+      assert.equal(f.cli(['doctor']).workspace.browserSetup, false)
+    } finally {
+      db.close()
+    }
+  } finally {
+    if (server.exitCode === null && server.signalCode === null) {
+      const end = once(server, 'exit', { signal: AbortSignal.timeout(10000) })
+      server.kill('SIGTERM')
+      await end
+    }
+  }
+  if (posix) assert.deepEqual(readdirSync(dir), [])
 })
 test('Browser approval is opt-in, tied to one browser and expires without creating an owner', async (t) => {
   const f = isolated(t)

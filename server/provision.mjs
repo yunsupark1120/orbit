@@ -359,6 +359,7 @@ export function provision(cfg, settings, opts) {
         const store = sql.prepare('INSERT INTO orbit_meta(key,value) VALUES(?,?)')
         store.run('profile', JSON.stringify(settings.profile))
         store.run(prepared, '1')
+        if (cfg.trial) store.run('setup:trial', '1')
         sql
           .prepare("INSERT INTO orbit_widgets(name,payload,updated) VALUES('layout',?,?)")
           .run(JSON.stringify(settings.layout), Date.now())

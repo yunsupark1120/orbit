@@ -9,7 +9,7 @@ RUN --mount=type=secret,id=build_ca \
 # .dockerignore limits the build context. Assemble the runtime tree in one
 # pass so copy-based Docker storage drivers don't clone Node for each folder.
 COPY . .
-RUN npm run build && npm run verify && \
+RUN npm run build && npm run verify:artifact && \
     mkdir /release && \
     cp -R --parents dist/server package.json LICENSE public/notices.txt server common drizzle \
         scripts/local.mjs scripts/orbit.mjs scripts/stdio.mjs /release/ && \
