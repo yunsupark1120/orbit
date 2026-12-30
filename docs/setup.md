@@ -6,7 +6,7 @@ Start in the root of a trusted checkout or source release. The human owns the da
 
 ## Where will the owner open Orbit?
 
-Use the destination the owner already chose. If all you received was a link, start with this decision.
+Use the destination the owner already chose. Assume a setup request means a dashboard they can keep. If the owner asks for a preview only, [rehearse browser setup](#rehearse-browser-setup) and stop after cleanup. If all you received was a link and a setup request, start with this decision.
 
 | What you have | What to do |
 | --- | --- |
@@ -40,7 +40,7 @@ If the owner wants to try the setup screens and can open a browser **on the inst
 node scripts/orbit.mjs trial --browser
 ```
 
-1. Leave the process open. Send the owner the returned `origin` and say this is a local rehearsal. The temporary server picks an available loopback port. No existing Orbit address, database or credentials are needed.
+1. The trial runs its own checks. Leave the process open. Send the owner the returned `origin` and say this is a local rehearsal. The temporary server picks an available loopback port. No existing Orbit address, database or credentials are needed.
 2. The owner can explore the first screen or select **Get setup code**. If they send their code in your private conversation, run the returned `approval.command` with `approval.args`, replacing `OWNER_CODE` with their code. Apply the returned `approval.env` only to that one child process. Keep the trial separate from your regular shell settings. Never retrieve the code yourself.
 3. The owner selects **Finish setup** in that browser. The trial confirms approval and stops before creating a key, session or account. To see the dashboard, make a regular installation.
 4. Stop the foreground trial with Ctrl+C to close its listener and remove its temporary data. A normal shutdown removes the test database even if approval never happens. `verify --url <trial-origin>` reports `temporary: true` and `ownerStep: "trial"` while running.

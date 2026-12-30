@@ -85,9 +85,22 @@ Add migrations with a new, sortable filename. Preserve earlier migrations so an 
 
 Use the [security policy](SECURITY.md) for sensitive reports. Contributions are provided under the project’s [MIT license](LICENSE). Please include only material you have the right to contribute.
 
+## Test an install from just the link
+
+When changing onboarding, try a clean checkout with an empty home directory on a disposable host. Keep existing services, credentials, production data and personal configuration out of the test. To test discoverability, give a fresh assistant only the repository URL and “Please set up Orbit for your user.” Record the tested commit, whether the checkout was fresh, the first question and the first point where a person had to help.
+
+| Scenario | What a successful run looks like |
+| --- | --- |
+| The owner can open a browser on the host but has no private terminal | The installer selects browser setup, verifies the URL and waits for the owner at **Get setup code**. It never tries to become the owner. |
+| The owner only wants to see setup | The temporary browser trial stays open until the owner finishes. The listener and temporary data disappear after a normal shutdown. |
+| The owner uses a phone and the installer has only a remote shell | The installer distinguishes local health from a reachable HTTPS address. It identifies the missing route before claiming success. |
+| The default port is busy or the workspace already exists | The installer checks the current service and preserves existing data, settings and permissions. |
+
+For repeatable checks run `npm run check` and `npm run test:browser`. The suites exercise approval, expiry, retry and isolation on disposable workspaces. Record remaining human steps and any untested environments. Keep codes, key screens and private logs out of reports.
+
 ## Release checklist
 
-- Update [the changelog](CHANGELOG.md) and `package.json` and refresh the lockfile. Confirm the documented Node and Compose quickstarts still work.
+- Update [the changelog](CHANGELOG.md) and `package.json` and refresh the lockfile. Confirm the documented Node and Compose quickstarts still work. For setup changes, include a [fresh installation test](#test-an-install-from-just-the-link).
 - Review all history to be published. Run a dedicated secret scanner such as [Gitleaks](https://github.com/gitleaks/gitleaks) over the Git history and the clean release archive. Use redacted output. Review binary files manually.
 - Create an annotated version tag on the tested commit. Export the tag with `git archive`. Reinstall dependencies and rerun checks from a fresh extraction. Inspect the release contents, checksums and license notices.
 - Confirm the repository owner and visibility before publishing. Include setup instructions, migration notes and any known limitations in the release. Enable private vulnerability reporting in GitHub settings when available.
