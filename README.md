@@ -1,5 +1,7 @@
 # Orbit
 
+**English** · [한국어](docs/README.ko.md) · [日本語](docs/README.ja.md) · [简体中文](docs/README.zh-CN.md) · [繁體中文](docs/README.zh-TW.md) · [Español](docs/README.es.md) · [Português (Brasil)](docs/README.pt-BR.md) · [Français](docs/README.fr.md) · [Deutsch](docs/README.de.md)
+
 **Orbit is a private inbox where your AI assistants report what they’ve done and what needs your attention.**
 
 Connect an assistant like Codex or Claude Code. Give it a task in your usual chat and ask it to post the result to Orbit. Open **Feed** on your phone or computer to catch up across chats.

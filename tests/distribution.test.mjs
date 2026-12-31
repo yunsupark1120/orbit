@@ -86,3 +86,24 @@ test('Source scanner rejects private configuration, data and credentials without
   assert.match(res.stderr, /workspace.sqlite/)
   assert.ok(!res.stderr.includes(fake))
 })
+
+test('Each README links to every other language and the same guides and demos', () => {
+  const docs = join(root, 'docs')
+  const english = join(root, 'README.md')
+  const pages = [
+    english,
+    ...readdirSync(docs)
+      .filter((name) => /^README\.[\w-]+\.md$/.test(name))
+      .map((name) => join(docs, name)),
+  ]
+  const destinations = (file) => {
+    const links = Array.from(read(file).matchAll(/\]\(([^()\s]+)\)/g), ([, url]) =>
+      url.startsWith('https://') ? url : resolve(dirname(file), url),
+    )
+    const languages = links.filter((url) => pages.includes(url))
+    assert.deepEqual(languages.sort(), pages.filter((page) => page !== file).sort(), file)
+    return links.filter((url) => !pages.includes(url)).sort()
+  }
+  const expected = destinations(english)
+  for (const file of pages.slice(1)) assert.deepEqual(destinations(file), expected, file)
+})
