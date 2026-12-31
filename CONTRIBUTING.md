@@ -27,7 +27,7 @@ node scripts/contribute.mjs plan
 node scripts/contribute.mjs check
 ```
 
-- `plan` inspects the branch diff, staged changes, unstaged changes and non-ignored new files. It uses the merge base with `origin/main` when present and falls back to `HEAD`. For a fork or a different integration branch, use `--base upstream/main` or another local ref. It never fetches remote code.
+- `plan` inspects the branch diff, staged changes, unstaged changes and non-ignored new files. Feature and development branches compare with `origin/develop`. Stable, release, hotfix and detached checkouts compare with `origin/main`. When a ref is missing, the planner falls back to `origin/main` and then `HEAD`. For a fork or a different integration branch, use `--base upstream/main` or another local ref. It never fetches remote code.
 - Before editing, `node scripts/contribute.mjs plan --area media` suggests relevant checks for a media change. Use `help` to list areas. Area selection adds coverage and never drops checks for other changed files.
 - `focused` offers faster development checks. The planner uses file paths and can miss semantic dependencies. Add relevant tests even when a path does not match a category.
 - `check` runs the full build, artifact checks, tests, tool documentation and setup schema checks, and source scan. Browser-sensitive changes also run the Chromium suite. In a checkout it checks whitespace and separately scans the index. Stage your intended files and run it again before publication.

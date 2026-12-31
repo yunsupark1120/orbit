@@ -45,6 +45,12 @@ Use the [contribution checks](../CONTRIBUTING.md#plan-and-verify-a-contribution)
 3. Record the tested commit, actions, outcomes and remaining risks. Keep private addresses, screenshots, logs, tokens, account details and the private deployment source out of GitHub. If the tested behavior changes, repeat the checks. A green test suite alone cannot confirm that a hosted workflow works.
 4. Review the exact commits, staged files and destination. A development push updates `develop` only. It creates no release.
 
+## Check a destination
+
+On builds with the channel checker, run `node scripts/channel.mjs develop` before a development push. For a release, run `node scripts/channel.mjs main` and check the intended tag, for example `node scripts/channel.mjs v0.4.0`. The command prints JSON, checks the package and lockfile versions against the top changelog entry and exits nonzero on a mismatch. It never pushes or tags anything.
+
+`npm run check` also runs this check. On a feature branch, a detached commit or a source archive, it infers the channel from the package version. Always specify the intended destination when checking a promotion. This is a local check. GitHub branch permissions remain a separate setting.
+
 ## Promote a tested version
 
 - Cut `release/X.Y.Z` from the tested `develop` commit. Freeze features. Set the package and lockfile to `X.Y.Z`, move the unreleased notes under the matching changelog heading and describe any upgrade and recovery steps.

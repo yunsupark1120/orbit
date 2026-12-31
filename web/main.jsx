@@ -1,3 +1,4 @@
+import { PostTaskDialog } from './inbox.jsx'
 import { WorkProvider } from './work.jsx'
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -359,6 +360,7 @@ function Dialogs({ active }) {
     material: MaterialDialog,
     ask: AskDialog,
     link: LinkDialog,
+    postTask: PostTaskDialog,
     attach: AttachDialog,
     project: ProjectDialog,
   }[active.type]
@@ -555,7 +557,7 @@ function App() {
         conversations: 'Conversations',
         ask: 'Ask',
         usage: 'Usage',
-        feed: 'Feed',
+        feed: param === 'unread' ? 'Unread' : 'Feed',
         watch: 'Watch',
         agents: 'Agents',
         notifications: param === 'settings' ? 'Notification settings' : 'Notifications',
@@ -783,6 +785,7 @@ function App() {
     topics,
     page,
     param,
+    dialogOpen: !!active,
     go,
     modal,
     closeModal,
@@ -828,7 +831,7 @@ function App() {
                     Storage warning · Review video usage →
                   </a>
                 )}
-                <Screens key={route} />
+                <Screens key={page === 'feed' ? page : route} />
               </main>
               {!wide && <Rail />}
               <Nav mobile />

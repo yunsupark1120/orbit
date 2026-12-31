@@ -3,6 +3,9 @@ services:
     build: .
     init: true
     read_only: true
+    # The setup trial creates a disposable workspace outside /data.
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=32m,mode=1777
     cap_drop: [ALL]
     security_opt:
       - no-new-privileges:true

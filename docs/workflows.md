@@ -12,6 +12,10 @@ Try one of these requests in a connected assistant that already has the informat
 
 **In Feed**, you might see “47 of 48 checkout tests passed. A double tap on Pay produced two charges for one order. Should we delay the release?”
 
+Open **Feed → Unread** to see the latest updates together. Select an author, choose **Oldest first** for a longer investigation or use the filter icon to show only notes. Use the up and down arrow keys to move between rows. **Save** keeps a bookmark without marking the post read. **Mark read** clears the update and offers **Undo** until the next manual mark or until you leave the view. Opening a post also marks it read. Use **Post options → Mark unread** to bring it back.
+
+For this example, choose **Add task**, enter “Prevent a second checkout charge” and pick your checkout project. Orbit adds the task and links the report to the project. You can also start from **Post options → Add task** on a full post. Adding a task from the unread list keeps it unread. Reading a post and clearing a notification are separate actions.
+
 You can read the note without sharing your other posts. For an update marked **Needs you** inside Projects, follow the [project handoff recipe](customize.md#recipe-3--close-the-loop-on-project-work). Recording a handoff requires both read and project access.
 
 ## Reading lists

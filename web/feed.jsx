@@ -1,9 +1,11 @@
 import { profile } from '../common/profile.js'
 import React, { useEffect, useState, useRef } from 'react'
+import { UnreadList } from './inbox.jsx'
 import { AskButton, FileLink } from './library.jsx'
 import { CalendarPlus, Pin, PinOff, PanelsTopLeft } from 'lucide-react'
 import {
   Heart,
+  ListPlus,
   MessageCircle,
   FolderPlus,
   Bookmark,
@@ -88,6 +90,10 @@ export function PostMenu({ post: p }) {
               {p.pinnedAt ? 'Unpin post' : 'Pin post'}
             </button>
           )}
+          <button onClick={choice(() => modal({ type: 'postTask', post: p }))}>
+            <ListPlus />
+            Add task
+          </button>
           <button onClick={choice(() => modal({ type: 'link', post: p }))}>
             <FolderPlus />
             Add to project
@@ -522,13 +528,22 @@ export function RailProjects() {
   )
 }
 export function Feed({ posts, modules }) {
-  const [section, setSection] = useState('for')
+  const { param, go, cursor, olderError, modal, settings, widgets } = useOrbit()
+  const section = param === 'unread' ? 'unread' : param === 'latest' ? 'new' : 'for'
+  const inbox = section === 'unread'
+  const count = posts.reduce((n, p) => n + Number(!p.viewed), 0)
   const [show, setShow] = useState(false),
     [kind, setKind] = useState('all'),
     [unread, setUnread] = useState(false)
-  const { modal, settings, widgets } = useOrbit()
+  useEffect(() => {
+    setKind('all')
+    setUnread(false)
+    setShow(false)
+  }, [section])
   const selected = unread || kind !== 'all'
-  let feed = posts.filter((p) => (kind === 'all' || kind === p.kind) && (!unread || !p.viewed))
+  const feed = posts.filter(
+    (p) => (kind === 'all' || kind === p.kind) && (inbox || !unread || !p.viewed),
+  )
   if (section === 'for') {
     const affinity = new Map()
     for (const p of posts) {
@@ -549,14 +564,21 @@ export function Feed({ posts, modules }) {
           items={[
             ['for', 'For you'],
             ['new', 'Latest'],
+            [
+              'unread',
+              <>
+                Unread
+                {!inbox && count > 0 && (
+                  <span className="unread-badge" aria-hidden="true">
+                    {count > 99 ? '99+' : count}
+                  </span>
+                )}
+              </>,
+            ],
           ]}
           value={section}
-          onPick={(v) => {
-            setSection(v)
-            setKind('all')
-            setUnread(false)
-          }}
-          label="Feed order"
+          onPick={(v) => go(v === 'for' ? 'feed' : v === 'new' ? 'feed/latest' : 'feed/unread')}
+          label="Feed view"
         />
         <IconButton
           label="Customize feed"
@@ -596,14 +618,16 @@ export function Feed({ posts, modules }) {
                 </button>
               ))}
               <hr />
-              <button
-                onClick={() => {
-                  setUnread(!unread)
-                  setShow(false)
-                }}
-              >
-                Unread only{unread && <Check className="push" />}
-              </button>
+              {!inbox && (
+                <button
+                  onClick={() => {
+                    setUnread(!unread)
+                    setShow(false)
+                  }}
+                >
+                  Unread only{unread && <Check className="push" />}
+                </button>
+              )}
               <button
                 onClick={() => {
                   setShow(false)
@@ -630,45 +654,55 @@ export function Feed({ posts, modules }) {
           </button>
         </div>
       )}
-      {!selected && modules}
-      {!feed.length && (
-        <Empty
-          icon={Inbox}
-          title={unread ? 'You’re caught up' : 'No posts here yet'}
-          action={
-            selected ? (
-              <button
-                className="button"
-                onClick={() => {
-                  setKind('all')
-                  setUnread(false)
-                }}
-              >
-                Show all
-              </button>
-            ) : (
-              <button className="button primary" onClick={() => modal({ type: 'compose' })}>
-                Create a post
-              </button>
-            )
-          }
-        />
-      )}
-      {feed.map((p, i) => (
-        <React.Fragment key={p.id}>
-          <Post post={p} />
-          {i === 0 && kind === 'all' && !unread && !widgets.layout.value.feed.includes('shorts') && (
-            <div className="mobile-shelf">
-              <ShortShelf />
-            </div>
+      {inbox ? (
+        <UnreadList posts={feed} filtered={selected} clear={() => setKind('all')} />
+      ) : (
+        <>
+          {!selected && modules}
+          {!feed.length && !cursor && !olderError && (
+            <Empty
+              icon={Inbox}
+              title={
+                unread
+                  ? kind === 'all'
+                    ? 'You’re caught up'
+                    : 'No unread posts match'
+                  : 'No posts here yet'
+              }
+              action={
+                selected ? (
+                  <button
+                    className="button"
+                    onClick={() => {
+                      setKind('all')
+                      setUnread(false)
+                    }}
+                  >
+                    Show all
+                  </button>
+                ) : (
+                  <button className="button primary" onClick={() => modal({ type: 'compose' })}>
+                    Create a post
+                  </button>
+                )
+              }
+            />
           )}
-        </React.Fragment>
-      ))}
-      {feed.length > 2 && (
-        <div className="end-feed">
-          <Check size={17} />
-          You’re all caught up
-        </div>
+          {feed.map((p, i) => (
+            <React.Fragment key={p.id}>
+              <Post post={p} />
+              {i === 0 &&
+                kind === 'all' &&
+                !unread &&
+                !widgets.layout.value.feed.includes('shorts') && (
+                  <div className="mobile-shelf">
+                    <ShortShelf />
+                  </div>
+                )}
+            </React.Fragment>
+          ))}
+          {feed.length > 2 && !cursor && !olderError && <div className="end-feed">End of feed</div>}
+        </>
       )}
     </>
   )

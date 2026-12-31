@@ -66,6 +66,16 @@ test(
     assert.deepEqual(plan.paths.sort(), ['committed.md', 'staged.md', 'tracked.md', 'untracked.md'])
     assert.equal(git('status', '--porcelain'), existing)
     assert.throws(() => changes('--all', dir.path), { code: 'BASE' })
+    const tip = git('rev-parse', 'HEAD')
+    git('update-ref', 'refs/remotes/origin/main', before)
+    git('update-ref', 'refs/remotes/origin/develop', tip)
+    assert.equal(changes(undefined, dir.path).base, before)
+    for (const branch of ['develop', 'feature/reader', 'release/0.4.0', 'hotfix/reader']) {
+      git('switch', '-q', '-c', branch)
+      const expected = /^(release|hotfix)\//.test(branch) ? before : tip
+      assert.equal(changes(undefined, dir.path).base, expected)
+      assert.equal(changes('origin/main', dir.path).base, before)
+    }
     const source = join(dir.path, 'archive')
     mkdirSync(source)
     assert.equal(changes(undefined, source).inGit, false)

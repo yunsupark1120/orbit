@@ -38,8 +38,14 @@ export function NotificationProvider({ children }) {
   const { page, param, revision } = useOrbit()
   const [data, set] = useState(null),
     [error, fail] = useState(''),
-    seq = useRef(0)
+    seq = useRef(0),
+    writing = useRef(0)
   const sync = useCallback(async (action = 'list', args = {}) => {
+    // Saves and read receipts already return the whole inbox. A background
+    // refresh during a write would invalidate that response with stale data.
+    const write = action !== 'list' && action !== 'refresh'
+    if (!write && writing.current) return null
+    if (write) writing.current++
     const id = ++seq.current
     try {
       const r = await call(action, args)
@@ -51,6 +57,8 @@ export function NotificationProvider({ children }) {
     } catch (e) {
       if (seq.current === id) fail(e.message)
       return null
+    } finally {
+      if (write) writing.current--
     }
   }, [])
   useEffect(() => {

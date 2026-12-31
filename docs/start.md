@@ -20,6 +20,8 @@ If you have a private terminal on the host, [run the owner command yourself](set
 
 ## Install it yourself
 
+The `develop` branch previews upcoming changes. Use the [latest release](https://github.com/yunsupark1120/orbit/releases/latest) for a regular workspace. To try development builds, follow the [separate development setup](releases.md#try-an-upcoming-change).
+
 [Download the source ZIP](https://github.com/yunsupark1120/orbit/archive/refs/heads/main.zip) and extract it, or clone this repository. Open a terminal in the folder containing `package.json`. Choose either [Node.js](#nodejs) or [Docker Compose](#docker-compose). Each uses its own storage. If an agent already prepared a workspace, [finish sign-in](#finish-sign-in). Only the owner should run the `npm run owner` step. Use a private terminal for it.
 
 ### Node.js

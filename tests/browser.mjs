@@ -210,6 +210,7 @@ try {
     for (const screen of [
       'dashboard',
       'feed',
+      'feed/unread',
       'agents',
       'usage',
       'library',
@@ -264,7 +265,119 @@ try {
   await button('Show Reading queue').waitFor()
   await go('dashboard')
   assert.equal(await text('Reading queue').count(), 0)
+  await go('feed')
+  await button('Unread').focus()
+  await page.keyboard.press('Enter')
+  await page.locator('.inbox-open').first().waitFor()
+  assert.ok(await button('Unread').evaluate((el) => el === document.activeElement))
+  for (const width of [320, 360, 390]) {
+    await page.setViewportSize({ width, height: 780 })
+    await fit()
+    assert.ok(await page.locator('.feed-head .tabs').evaluate((el) => el.scrollWidth <= el.clientWidth))
+    assert.ok(
+      await page
+        .locator('.inbox-actions button')
+        .evaluateAll((buttons) => buttons.every((b) => b.getBoundingClientRect().height >= 44)),
+    )
+  }
+  const rows = page.locator('.inbox-open')
+  assert.equal(await rows.count(), 2)
+  const latest = await rows.first().getAttribute('aria-label')
+  await button('Newest first').click()
+  assert.notEqual(await rows.first().getAttribute('aria-label'), latest)
+  await button('Oldest first').click()
+  await rows.first().focus()
+  await page.keyboard.press('ArrowDown')
+  assert.ok(await rows.nth(1).evaluate((el) => document.activeElement === el))
+  await input('Filter by author').selectOption({ label: 'Book club' })
+  assert.equal(await rows.count(), 1)
+  await button('Filter feed').click()
+  await page.locator('.filter-menu').getByRole('button', { name: 'Notes' }).click()
+  await text('No unread posts match').waitFor()
+  await button('Clear filters').click()
+  assert.equal(await rows.count(), 2)
+  await input('Filter by author').selectOption({ label: 'Book club' })
+  await page.locator('.inbox-actions').getByRole('button', { name: 'Save', exact: true }).click()
+  await page.locator('.inbox-actions button[aria-pressed=true]').waitFor()
+  await button('Mark read').focus()
+  await page.keyboard.press('Enter')
+  await button('Undo').waitFor()
+  await text('No unread posts match').waitFor()
+  await page.waitForFunction(() => document.activeElement?.matches('.inbox-undo button'))
+  await button('Undo').click()
+  await rows.first().waitFor()
+  await button('Add task').click()
+  const task = page.locator('dialog input').first()
+  assert.equal(await task.inputValue(), 'Two essays for your next meeting')
+  await task.fill('Decide which essay to discuss first')
+  await page.locator('dialog [type=submit]').click()
+  await page.locator('dialog').waitFor({ state: 'hidden' })
+  await button('Add task').click()
+  await task.fill('Decide which essay to discuss first')
+  assert.ok(await page.locator('dialog [type=submit]').isDisabled())
+  await page.keyboard.press('Escape')
+  await page.reload()
+  await page.locator('.inbox-actions button[aria-pressed=true]').waitFor()
+  assert.equal(await rows.count(), 2)
+  await rows.first().click()
+  await page.locator('dialog.reader').waitFor()
+  await page.waitForFunction(() => document.querySelectorAll('.inbox-open').length === 1)
+  await page.keyboard.press('Escape')
+  await page.waitForFunction(() => document.activeElement?.matches('.inbox-open'))
+  await go('project/' + project.id)
+  await text('Decide which essay to discuss first').waitFor()
+  await text('Two essays for your next meeting').waitFor()
+  await go('feed')
+  await page.locator('article .post-menu > button').first().click()
+  await page.locator('.post-menu').getByRole('button', { name: 'Add task' }).click()
+  await page.locator('dialog select').selectOption('@new')
+  await page.locator('dialog input').last().fill('Reading notes')
+  await page.locator('dialog [type=submit]').click()
+  await page.locator('dialog').waitFor({ state: 'hidden' })
+  await go('projects')
+  await text('Reading notes').waitFor()
+  console.log(
+    'Unread queue, filtering, keyboard navigation, undo, save and linked project tasks passed.',
+  )
+  await go('notifications/settings')
+  const shortAlerts = page.getByRole('switch', { name: 'Shorts', exact: true })
+  await shortAlerts.waitFor()
+  const beforeSave = await shortAlerts.getAttribute('aria-checked')
+  const saveStarted = Promise.withResolvers()
+  const resumeSave = Promise.withResolvers()
+  const delaySave = async (route) => {
+    if (route.request().postDataJSON()?.action === 'save') {
+      saveStarted.resolve()
+      await resumeSave.promise
+    }
+    await route.continue()
+  }
+  await page.route('**/api/alerts', delaySave)
+  try {
+    const saving = page.waitForRequest(
+      (r) => r.url().endsWith('/api/alerts') && r.postDataJSON()?.action === 'save',
+    )
+    await shortAlerts.click()
+    await saving
+    await saveStarted.promise
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  } finally {
+    resumeSave.resolve()
+  }
+  await page.waitForFunction(
+    () => !document.querySelector('[role=switch][aria-label="Shorts"]').disabled,
+  )
+  await page.unroute('**/api/alerts', delaySave)
+  assert.notEqual(await shortAlerts.getAttribute('aria-checked'), beforeSave)
+  await page.reload()
+  assert.notEqual(await shortAlerts.getAttribute('aria-checked'), beforeSave)
+  console.log('Notification refresh during a preference save passed.')
+  await go('dashboard')
   await button('Settings').click()
+  assert.match(
+    await page.locator('.build-version').innerText(),
+    /^(Development build|Stable release) · v[0-9]/,
+  )
   await page.getByRole('button', { name: /Sign out/ }).click()
   await input('Owner key').waitFor()
   assert.deepEqual(errors, [])

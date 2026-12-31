@@ -36,6 +36,15 @@ node scripts/orbit.mjs trial
 
 On Node.js 24.13 or newer, this installs missing dependencies and builds the app in a clean checkout when needed. It ignores the host’s Orbit settings, starts on a temporary loopback port, checks the setup page, OAuth discovery and MCP authentication, then closes the server and removes its test database. No owner or agent is created. The project build and dependencies remain. A successful result has `installed: false` and `listening: false`.
 
+With Docker Compose v2, build the image and run the same check without installing Node.js on the host.
+
+```sh
+docker compose build
+docker compose run --rm --no-deps -T orbit node scripts/orbit.mjs trial
+```
+
+The Compose service keeps its root filesystem read-only. A temporary memory filesystem at `/tmp` lets the trial run outside the persistent `/data` directory. For a standalone read-only `docker run`, add `--tmpfs /tmp:rw,noexec,nosuid,nodev,size=32m,mode=1777` before the image name.
+
 ### Rehearse browser setup
 
 If the owner wants to try the setup screens and can open a browser **on the installation machine**, run this command in a foreground terminal.

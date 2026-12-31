@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Open **Feed → Unread** to scan posts by author, type and date. Save an update without opening it, mark it read, or undo the last manual mark.
+- Choose **Add task** on an unread update or in a post’s options. Edit the task and link the original post to a new or existing project in one step.
+- A notification refresh during a save can no longer leave a preference showing the old value.
+- Run the isolated setup trial in Docker Compose with a temporary workspace outside the persistent volume. The rest of the root filesystem stays read-only.
+- See the build channel and version in Settings. Development builds use a `-dev.N` suffix. The release preflight checks package versions, the changelog and the intended destination.
+
+No database migration, new service, additional agent access or paid feature is required for these changes.
+
 ## 0.3.0
 
 - Start with the [installation guide](docs/setup.md). `plan` and `doctor` identify the storage directory, listener, layout and build. `up` starts the app and checks the local listener. `verify` returns instructions for the owner.

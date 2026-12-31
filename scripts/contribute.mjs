@@ -57,8 +57,8 @@ const areas = [
   ['storage', /^(drizzle\/|scripts\/local)/, ['http', 'setup', 'media'], 'docs/hosting.md'],
   [
     'packaging',
-    /^(Dockerfile|compose\.yaml|\.dockerignore|package(-lock)?\.json|scripts\/(validate-artifact|build|release-scan))/,
-    ['distribution', 'setup'],
+    /^(Dockerfile|compose\.yaml|\.dockerignore|package(-lock)?\.json|tests\/channel|scripts\/(validate-artifact|build|release-scan|channel))/,
+    ['distribution', 'setup', 'channel'],
     'docs/hosting.md',
   ],
   [
@@ -131,12 +131,16 @@ export function changes(base, directory = root) {
     )
     return result.stdout
   }
-  const explicit = base !== undefined
-  const ref = explicit
-    ? base
-    : git('rev-parse', '--verify', '--quiet', 'refs/remotes/origin/main').status === 0
-      ? 'refs/remotes/origin/main'
-      : 'HEAD'
+  function defaultBase() {
+    const branch = git('symbolic-ref', '--quiet', '--short', 'HEAD').stdout?.trim()
+    const stable = !branch || branch === 'main' || /^(release|hotfix)\//.test(branch)
+    for (const name of stable ? ['main'] : ['develop', 'main']) {
+      const ref = 'refs/remotes/origin/' + name
+      if (git('rev-parse', '--verify', '--quiet', ref).status === 0) return ref
+    }
+    return 'HEAD'
+  }
+  const ref = base ?? defaultBase()
   expect(
     /^[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(ref),
     'BASE',

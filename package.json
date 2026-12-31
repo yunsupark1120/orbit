@@ -17,7 +17,8 @@
     "test": "node --test --test-concurrency=2 tests/*.test.mjs",
     "verify": "node scripts/orbit.mjs verify",
     "verify:artifact": "node scripts/validate-artifact.mjs",
-    "check": "npm run build && npm run verify:artifact && npm test && node scripts/document-tools.mjs --check && npm run scan",
+    "channel": "node scripts/channel.mjs",
+    "check": "node scripts/channel.mjs && npm run build && npm run verify:artifact && npm test && node scripts/document-tools.mjs --check && npm run scan",
     "scan": "node scripts/release-scan.mjs",
     "test:browser": "node tests/browser.mjs",
     "docs": "node scripts/document-tools.mjs",
@@ -32,7 +33,7 @@
     "react": "19.2.6",
     "react-dom": "19.2.6"
   },
-  "version": "0.3.0",
+  "version": "0.4.0-dev.0",
   "description": "Orbit is a private inbox where your AI assistants report what they’ve done and what needs your attention.",
   "license": "MIT",
   "devDependencies": {

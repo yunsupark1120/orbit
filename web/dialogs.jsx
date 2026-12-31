@@ -1,3 +1,4 @@
+import { version } from '../package.json'
 import { shortsGuide } from '../common/shorts-guide.js'
 import { profile, agentPrompt, localDay } from '../common/profile.js'
 import React, { useState, useRef } from 'react'
@@ -394,6 +395,9 @@ export function SettingsDialog({ onClose }) {
             <ChevronRight />
           </button>
         </div>
+        <p className="hint build-version">
+          {version.includes('-') ? 'Development build' : 'Stable release'} · v{version}
+        </p>
       </div>
     </Modal>
   )
