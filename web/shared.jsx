@@ -279,18 +279,21 @@ export function Tabs({ items, value, onPick, label = 'Section', className = '' }
     </div>
   )
 }
+// Nested sheets and readers can close together on a route change.
+let openDialogs = 0,
+  previousOverflow = ''
 export function Modal({ title, children, onClose, className = '', headerAction, aria, titleIcon }) {
   const ref = useRef(null)
   useLayoutEffect(() => {
     const d = ref.current
     d.showModal()
-    const previous = document.body.style.overflow
+    if (openDialogs++ === 0) previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     const focus = d.querySelector('[data-autofocus]')
     if (focus) focus.focus()
     return () => {
       if (d.open) d.close()
-      document.body.style.overflow = previous
+      if (--openDialogs === 0) document.body.style.overflow = previousOverflow
     }
   }, [])
   const backdropDown = useRef(false)

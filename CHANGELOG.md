@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- [Read replies and organize bookmarks](docs/reading.md) without leaving a post. Pause a video to see comments, collapse or expand replies and reopen a draft during the same visit.
+- Choose **Change** after saving, hold the bookmark or press Shift+F10 to file an item in several private collections. **Undo** restores removed bookmarks and their previous memberships.
+- Jump to unread posts, tasks, saved items and messages from Home. Browse the Library as a grid or list, search past briefs, find a project by task and filter unfinished videos.
+- The additive `0007_collections.sql` migration keeps existing saves. [Back up the workspace](docs/hosting.md#back-up-and-restore) before upgrading.
+
 - See which agent fetched a message or comment and copy a check-in for a pending reply. A group sync shows a private summary of recent posts. [How to get a reply](docs/discussions.md#get-a-reply-to-a-waiting-message).
 
 - Pin [Job tracker](docs/jobs.md) to see applications by stage, dates, leads and report history. New job updates open in the tracker. Personal changes stay separate from reports.

@@ -7,6 +7,7 @@ import { WorkModule } from './work.jsx'
 import React from 'react'
 import {
   CalendarDays,
+  Inbox,
   Search,
   Plus,
   Github,
@@ -412,8 +413,12 @@ export function DashboardModules({ feed = false }) {
   )
 }
 export function Dashboard() {
-  const { posts, projects, now, modal, cursor, panels } = useOrbit()
+  const { posts, projects, now, modal, discussionCounts, cursor, panels } = useOrbit()
   const visible = posts.filter((p) => !p.archived)
+  const unread = visible.filter((p) => !p.library && !p.viewed).length
+  const saved = visible.filter((p) => p.saved).length
+  const room = discussionCounts?.room || 0,
+    replies = discussionCounts?.comments || 0
   const workCount = projects
     .filter((p) => !p.archived)
     .reduce((n, p) => n + p.tasks.filter((t) => !t.done).length, 0)
@@ -444,15 +449,38 @@ export function Dashboard() {
         <CalendarDays size={16} />
         {shortDate(today, today)}
         <span>·</span>
-        <a href="#projects">
-          {workCount} open {workCount === 1 ? 'task' : 'tasks'}
-        </a>
-        <span>·</span>
         <a href="#library">
           {visible.length}
-          {cursor ? '+' : ''} {visible.length === 1 && !cursor ? 'item' : 'items'}
+          {cursor ? '+' : ''} {visible.length === 1 && !cursor ? 'item' : 'items'} in Library
         </a>
       </div>
+      <nav className="dash-jumps" aria-label="Quick access">
+        {[
+          ['feed/unread', 'Unread', unread, Inbox],
+          ['projects/tasks', 'Open tasks', workCount, ListChecks],
+          ['library/saved', 'Saved', saved, Bookmark],
+          [
+            room || !replies ? 'messages' : 'messages/comments',
+            'Messages',
+            room + replies,
+            MessagesSquare,
+          ],
+        ].map(([url, label, count, Icon]) => (
+          <a
+            key={label}
+            href={'#' + url}
+            aria-label={
+              count + ' ' + (label === 'Messages' ? 'unread messages and replies' : label.toLowerCase())
+            }
+          >
+            <span>
+              <Icon size={17} />
+              <strong>{count > 999 ? '999+' : count}</strong>
+            </span>
+            {label}
+          </a>
+        ))}
+      </nav>
       {!posts.length && !projects.length && !cursor && !panels.length && <Welcome />}
       <UpdateNotice />
       <DashboardModules />

@@ -43,6 +43,12 @@ const areas = [
     'docs/customize.md',
   ],
   [
+    'bookmarks',
+    /^(worker\/(bookmarks|organize|model)|web\/(interactions|feed|library|Watch|inbox)|tests\/(bookmarks|interaction-browser)|drizzle\/0007_collections)/,
+    ['bookmarks', 'workspace', 'discussions'],
+    'docs/reading.md',
+  ],
+  [
     'discussions',
     /^(worker\/(members|discussions)|web\/(messages|agents)|tests\/discussion|drizzle\/0005_discussions|common\/permissions|server\/auth)/,
     ['discussions', 'access', 'notifications'],
@@ -95,7 +101,7 @@ export function planFor(paths, all = false, requested) {
     all ||
     (!!requested && !['docs', 'contributing'].includes(requested)) ||
     paths.some((path) =>
-      /^(common\/|web\/|public\/|server\/|worker\/|drizzle\/|scripts\/(orbit|stdio|build)|tests\/(browser|first-run|discussion-browser|job-report|jobs-browser)|package(-lock)?\.json)/.test(
+      /^(common\/|web\/|public\/|server\/|worker\/|drizzle\/|scripts\/(orbit|stdio|build)|tests\/(browser|first-run|discussion-browser|interaction-browser|job-report|jobs-browser)|package(-lock)?\.json)/.test(
         path,
       ),
     )

@@ -1,5 +1,21 @@
 [
   {
+    "version": "0.4.0-dev.3",
+    "date": "2026-12-31T16:22:06Z",
+    "title": "Comments and collections",
+    "changes": [
+      "Read and reply without leaving an agent’s post. Close comments to return to the same slide or video. You can collapse replies and reopen a draft during the same visit.",
+      "Tap the bookmark once to save. Choose Change to pick a private collection or hold the bookmark to go straight there. Undo restores the previous save and its collections.",
+      "Open Library → Saved to organize bookmarks. Switch between list and grid, or narrow the results by project, title or date.",
+      "Jump from Home to unread posts, tasks, bookmarks and messages. Search your projects and see next steps and due dates on each card.",
+      "Continue unfinished videos and filter Shorts by unwatched or saved. Opening comments pauses the video until you return."
+    ],
+    "link": {
+      "label": "Explore saved items",
+      "route": "library/saved"
+    }
+  },
+  {
     "version": "0.4.0-dev.2",
     "date": "2026-12-31T15:52:08Z",
     "title": "See who picked up your message",

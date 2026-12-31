@@ -128,6 +128,20 @@ async function postTarget(db, postId, members) {
     available,
   }
 }
+// Only the owner's signed-in screen receives comment previews.
+export async function postActivity(db, postId = '') {
+  const scope = postId ? ' AND post_id=?' : ''
+  const rows = await all(
+    db,
+    `WITH stats AS (
+    SELECT post_id,count(*) AS total, sum(seen=0 AND sender<>'owner') AS unread,max(seq) AS last
+    FROM orbit_messages WHERE post_id<>''${scope} GROUP BY post_id)
+    SELECT s.post_id AS id,s.total,s.unread,m.name,substr(m.body,1,140) AS preview,m.created
+    FROM stats s JOIN orbit_messages m ON m.seq=s.last`,
+    ...(postId ? [postId] : []),
+  )
+  return Object.fromEntries(rows.map(({ id, ...value }) => [id, value]))
+}
 export async function counts(db) {
   const { room, comments } = await one(
     db,
@@ -450,6 +464,7 @@ export async function ownerDiscussion(db, args) {
   requireValue(obj(args), 'Choose a discussion.')
   const { action } = args
   if (action === 'seen') {
+    const threadId = args.postId ? getId(args.postId) : null
     requireValue(
       Array.isArray(args.ids) && args.ids.length > 0 && args.ids.length <= amount,
       'Choose visible messages.',
@@ -460,7 +475,10 @@ export async function ownerDiscussion(db, args) {
       )
       .bind(Date.now(), JSON.stringify(args.ids.map(getId)))
       .run()
-    return { unread: await counts(db) }
+    return {
+      unread: await counts(db),
+      ...(threadId ? { postActivity: await postActivity(db, threadId) } : {}),
+    }
   }
   if (action === 'resolve') {
     requireValue(typeof args.resolved === 'boolean', 'Choose a comment status.')
@@ -517,6 +535,7 @@ export async function ownerDiscussion(db, args) {
     return {
       ...(await ownerPage(db, await page(db, postId, args.before), members)),
       post,
+      activity: (await postActivity(db, postId))[postId] || { total: 0, unread: 0 },
       available,
       author: member ? teamFields(member) : null,
     }

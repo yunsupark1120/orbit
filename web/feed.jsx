@@ -1,3 +1,10 @@
+import {
+  SaveButton,
+  CommentButton,
+  CommentPreview,
+  CollectionShelf,
+  useInteractions,
+} from './interactions.jsx'
 import { JobPost } from './jobs.jsx'
 import { isJobPost } from '../common/jobs.js'
 import { profile } from '../common/profile.js'
@@ -57,6 +64,7 @@ import {
 } from './shared.jsx'
 
 export function PostMenu({ post: p }) {
+  const { open } = useInteractions()
   const [show, set] = useState(false)
   const { modal, mark, notify, closeModal } = useOrbit()
   const choice = (fn) => () => {
@@ -70,6 +78,11 @@ export function PostMenu({ post: p }) {
       </IconButton>
       {show && (
         <Popup close={() => set(false)}>
+          {!p.archived && (
+            <button onClick={choice(() => open({ type: 'pick', id: p.id }))}>
+              <Bookmark /> Save to collection
+            </button>
+          )}
           <button onClick={choice(() => modal({ type: p.library ? 'material' : 'compose', post: p }))}>
             <Pencil />
             {p.library ? 'Edit material' : 'Edit post'}
@@ -214,7 +227,7 @@ export function PostHead({ post: p }) {
   )
 }
 export function PostActions({ post: p, dots, compact = false, slide = 0 }) {
-  const { mark, modal, projects, go } = useOrbit()
+  const { mark, modal, projects } = useOrbit()
   const linked = projects.some((proj) => !proj.archived && proj.links.includes(p.id))
   return (
     <div className={classes('post-actions', compact && 'compact')}>
@@ -235,9 +248,7 @@ export function PostActions({ post: p, dots, compact = false, slide = 0 }) {
           <NotebookPen />
         </IconButton>
       ) : (
-        <IconButton label="Comments" onClick={() => go('comments/' + p.id)}>
-          <MessageCircle />
-        </IconButton>
+        <CommentButton post={p} />
       )}
       <IconButton
         label="Add to project"
@@ -250,16 +261,7 @@ export function PostActions({ post: p, dots, compact = false, slide = 0 }) {
       <div className="push">
         <AskButton post={p} slide={slide} compact={compact} />
       </div>
-      <IconButton
-        label={p.saved ? 'Remove bookmark' : 'Save post'}
-        className={classes(p.saved && 'marked')}
-        aria-pressed={p.saved}
-        onClick={() =>
-          mark(p.id, { saved: !p.saved }, p.saved ? 'Removed from Saved' : 'Added to Saved')
-        }
-      >
-        <Bookmark fill={p.saved ? 'currentColor' : 'none'} />
-      </IconButton>
+      <SaveButton post={p} />
     </div>
   )
 }
@@ -389,6 +391,7 @@ export function Post({ post: p }) {
         <PostHead post={p} />
         <JobPost post={p} />
         <PostActions post={p} />
+        <CommentPreview post={p} />
         {p.memo && (
           <button className="reflection-link" onClick={() => modal({ type: 'reflect', post: p })}>
             Your reflection
@@ -476,6 +479,7 @@ export function Post({ post: p }) {
           {p.removedAt ? 'Read post' : ['short', 'video'].includes(p.kind) ? 'Watch' : 'more'}
         </button>
       </p>
+      <CommentPreview post={p} />
       {p.memo && (
         <button className="reflection-link" onClick={() => modal({ type: 'reflect', post: p })}>
           <NotebookPen size={15} />
@@ -485,18 +489,23 @@ export function Post({ post: p }) {
     </article>
   )
 }
-export function ShortTiles({ posts, compact = false }) {
+export function ShortTiles({ posts, compact = false, filter = 'all' }) {
   const { watch } = useOrbit()
   return (
     <div className={classes('short-tiles', compact && 'mini-tiles')}>
       {posts.map((p) => (
         <button
           key={p.id}
-          onClick={() => watch(p)}
+          onClick={() => watch(p, filter)}
           aria-label={'Watch ' + p.title}
           className="short-tile"
         >
           <Cover post={p} as="tile" />
+          {p.saved && (
+            <span className="short-saved" aria-label="Saved">
+              <Bookmark size={16} fill="currentColor" />
+            </span>
+          )}
         </button>
       ))}
     </div>
@@ -569,11 +578,17 @@ export function Feed({ posts, modules }) {
   const feed = posts.filter(
     (p) => (kind === 'all' || kind === p.kind) && (inbox || !unread || !p.viewed),
   )
+  // A save or like should not move the post under someone's finger. Apply
+  // those preferences the next time they enter For you or new items arrive.
+  const affinity = React.useMemo(() => {
+    const scores = new Map()
+    if (section === 'for')
+      for (const p of posts) {
+        scores.set(p.topic, (scores.get(p.topic) || 0) + Number(p.saved) + Number(p.liked))
+      }
+    return scores
+  }, [section, posts.length, posts[0]?.id])
   if (section === 'for') {
-    const affinity = new Map()
-    for (const p of posts) {
-      affinity.set(p.topic, (affinity.get(p.topic) || 0) + Number(p.saved) + Number(p.liked))
-    }
     const score = (p) =>
       p.created +
       3600000 *
@@ -735,7 +750,17 @@ export function Feed({ posts, modules }) {
 export function Saved() {
   const { posts } = useOrbit()
   const [section, set] = useState('saved')
-  const items = posts.filter((p) => (section === 'archived' ? p.archived : !p.archived && !!p[section]))
+  const [collection, select] = useState('')
+  const { index, groups } = useInteractions()
+  const active = groups.find((g) => g.id === collection)
+  const items = posts.filter((p) =>
+    section === 'archived'
+      ? p.archived
+      : !p.archived &&
+        !!p[section] &&
+        (section !== 'saved' || !active || index.get(p.id)?.groups.includes(collection)),
+  )
+  if (section === 'saved') items.sort((a, b) => (index.get(b.id)?.at || 0) - (index.get(a.id)?.at || 0))
   return (
     <>
       <SectionHead name="Saved" />
@@ -749,6 +774,7 @@ export function Saved() {
         value={section}
         onPick={set}
       />
+      {section === 'saved' && <CollectionShelf active={active?.id} onPick={select} />}
       {!items.length ? (
         <Empty
           icon={
@@ -762,7 +788,9 @@ export function Saved() {
           }
           title={
             section === 'saved'
-              ? 'Your reading list is empty'
+              ? active
+                ? 'This collection is empty'
+                : 'Your reading list is empty'
               : section === 'liked'
                 ? 'No likes yet'
                 : section === 'memo'
@@ -777,7 +805,9 @@ export function Saved() {
         >
           {
             {
-              saved: 'Tap the bookmark on any post to keep it here.',
+              saved: active
+                ? 'Tap + to add saved posts or hold a bookmark on any post.'
+                : 'Tap the bookmark on any post to keep it here.',
               liked: 'Posts you like will appear here.',
               memo: 'Choose Add a reflection in a post’s options to keep a private note.',
               archived: 'Archive a post from its options menu to move it here.',
@@ -792,9 +822,23 @@ export function Saved() {
 }
 export function Briefings() {
   const { posts, modal } = useOrbit()
+  const [query, find] = useState(''),
+    [view, pick] = useState('all')
   const briefs = posts
     .filter((p) => p.kind === 'briefing' && !p.archived)
     .sort((a, b) => b.date.localeCompare(a.date))
+  const searching = !!query.trim() || view !== 'all'
+  const words = query.trim().toLocaleLowerCase().split(/\s+/)
+  const filtered = searching
+    ? briefs.filter((p) => {
+        if (view === 'saved' && !p.saved) return false
+        if (view === 'unread' && p.viewed) return false
+        const text = [p.title, p.summary, p.body, p.author, p.date, edition(p.date, true)]
+          .join(' ')
+          .toLocaleLowerCase()
+        return words.every((w) => text.includes(w))
+      })
+    : briefs.slice(1)
   return (
     <>
       <SectionHead name="Daily briefs">
@@ -805,15 +849,59 @@ export function Briefings() {
       </SectionHead>
       {briefs.length ? (
         <>
-          <Post post={briefs[0]} />
-          {briefs.length > 1 && (
+          {(briefs.length > 1 || searching) && (
+            <div className="brief-filters">
+              <input
+                type="search"
+                aria-label="Search briefs"
+                placeholder="Search briefs by text or date"
+                value={query}
+                onChange={(e) => find(e.target.value)}
+              />
+              <Tabs
+                className="orbit-pills"
+                label="Filter briefs"
+                value={view}
+                onPick={pick}
+                items={[
+                  ['all', 'All'],
+                  ['unread', 'Unread'],
+                  ['saved', 'Saved'],
+                ]}
+              />
+            </div>
+          )}
+          {!searching && <Post post={briefs[0]} />}
+          {filtered.length > 0 ? (
             <section className="section-list">
-              <h2>Past briefings</h2>
-              {briefs.slice(1).map((p) => (
-                <MiniPost key={p.id} post={p} />
+              <h2>
+                {searching
+                  ? filtered.length + (filtered.length === 1 ? ' brief' : ' briefs')
+                  : 'Past briefings'}
+              </h2>
+              {filtered.map((p) => (
+                <MiniPost key={p.id} post={p}>
+                  <SaveButton post={p} />
+                </MiniPost>
               ))}
             </section>
-          )}
+          ) : searching ? (
+            <Empty
+              icon={Sunrise}
+              title="No matching briefs"
+              action={
+                <button
+                  className="button small"
+                  onClick={() => {
+                    pick('all')
+                    find('')
+                  }}
+                >
+                  Show all briefs
+                </button>
+              }
+            />
+          ) : null}
         </>
       ) : (
         <Empty icon={Sunrise} title="Your briefings will appear here" />
@@ -830,23 +918,46 @@ export function Briefings() {
   )
 }
 export function Shorts() {
-  const { shorts, modal } = useOrbit()
+  const { shorts } = useOrbit()
+  const [filter, choose] = useState('all')
+  const list = shorts.filter((p) => filter === 'all' || (filter === 'saved' ? p.saved : !p.viewed))
+  if (!shorts.length)
+    return (
+      <Empty icon={Film} title="Share a short with yourself">
+        Upload a video or create a timed story with cards.
+      </Empty>
+    )
   return (
-    <>
-      <SectionHead name="Shorts">
-        <button className="button small" onClick={() => modal({ type: 'compose', kind: 'short' })}>
-          <Plus size={16} />
-          New short
-        </button>
-      </SectionHead>
-      {shorts.length ? (
-        <ShortTiles posts={shorts} />
+    <section className="shorts-browser">
+      <Tabs
+        className="watch-filters orbit-pills"
+        items={[
+          ['all', 'All'],
+          ['unwatched', 'Unwatched'],
+          ['saved', 'Saved'],
+        ]}
+        label="Filter Shorts"
+        value={filter}
+        onPick={choose}
+      />
+      {list.length ? (
+        <ShortTiles posts={list} filter={filter} />
       ) : (
-        <Empty icon={Film} title="Share a short with yourself">
-          Upload a video or create a timed story with cards.
+        <Empty
+          icon={filter === 'saved' ? Bookmark : Film}
+          title={filter === 'saved' ? 'No saved Shorts yet' : 'You’re all caught up'}
+          action={
+            <button className="button small" onClick={() => choose('all')}>
+              All Shorts
+            </button>
+          }
+        >
+          {filter === 'saved'
+            ? 'Tap the bookmark on a Short to find it here.'
+            : 'Check back when a new Short arrives.'}
         </Empty>
       )}
-    </>
+    </section>
   )
 }
 export function Reader({ post: p }) {

@@ -1,3 +1,9 @@
+import {
+  CalendarDays as DeadlineIcon,
+  CornerDownRight as NextIcon,
+  Search as FindProject,
+} from 'lucide-react'
+import { distance } from '../common/context.js'
 import { JobShortcut } from './jobs.jsx'
 import { ProjectCard, ProjectTools, ProjectWork, ProjectSources } from './work.jsx'
 import { sortWork } from '../common/work.js'
@@ -35,10 +41,97 @@ import {
   classes,
   allText,
 } from './shared.jsx'
+function NextAction({ row }) {
+  const { task, date, days } = row
+  if (row.p.archived || (!task && !date)) return null
+  return (
+    <div className="project-next">
+      {task && (
+        <span>
+          <NextIcon size={15} />
+          <span>
+            <b>Next</b> {task.title}
+          </span>
+        </span>
+      )}
+      {date && (
+        <span className={days < 0 ? 'past-date' : days === 0 ? 'today-date' : ''}>
+          <DeadlineIcon size={15} />
+          <span>
+            <time dateTime={date.day}>
+              {days < 0
+                ? -days + 'd overdue'
+                : days === 0
+                  ? 'Today'
+                  : days === 1
+                    ? 'Tomorrow'
+                    : days < 7
+                      ? 'In ' + days + ' days'
+                      : date.day}
+            </time>{' '}
+            · {date.title}
+          </span>
+        </span>
+      )}
+    </div>
+  )
+}
 export function Projects() {
-  const { projects, modal, work } = useOrbit()
-  const [mode, setMode] = useState('current')
-  const list = projects.filter((p) => p.archived === (mode === 'archived'))
+  const { projects, modal, work, dates, now, param } = useOrbit()
+  const today = now.slice(0, 10)
+  const [mode, setMode] = useState(param === 'tasks' ? 'tasks' : 'current')
+  const [query, search] = useState(''),
+    [finding, showSearch] = useState(false)
+  const deadlines = new Map()
+  for (const d of dates || []) {
+    if (!d.projectId || d.done) continue
+    if (!deadlines.has(d.projectId) || d.day < deadlines.get(d.projectId).day)
+      deadlines.set(d.projectId, d)
+  }
+  const rows = sortWork(
+    projects.filter((p) => p.archived === (mode === 'archived')),
+    work,
+  ).map((row) => {
+    const { p } = row,
+      task = p.tasks.find((t) => !t.done),
+      date = deadlines.get(p.id)
+    return { ...row, task, date, days: date ? distance(date.day, today) : Infinity }
+  })
+  const words = query.trim().toLocaleLowerCase().split(/\s+/)
+  const list = rows.filter((row) => {
+    if (mode === 'tasks' && !row.task) return false
+    if (mode === 'needs' && !row.needs) return false
+    if (mode === 'due' && row.days > 7) return false
+    if (mode === 'done' && (!row.p.tasks.length || row.task)) return false
+    if (!query.trim()) return true
+    const searchText = [
+      row.p.title,
+      row.p.description,
+      row.title,
+      row.date?.title,
+      row.track?.repo,
+      ...row.p.tasks.map((t) => t.title),
+    ]
+      .join(' ')
+      .toLocaleLowerCase()
+    return words.every((word) => searchText.includes(word))
+  })
+  if (mode === 'due') list.sort((a, b) => a.days - b.days)
+  const show = (key, label, test) =>
+    mode === key || (mode !== 'archived' && rows.some(test)) ? [[key, label]] : []
+  const filters = [
+    ['current', 'Active'],
+    ...show('needs', 'Needs you', (r) => r.needs),
+    ['tasks', 'Open tasks'],
+    ...show('due', 'Due soon', (r) => r.days <= 7),
+    ...show('done', 'Tasks done', (r) => r.p.tasks.length && !r.task),
+    ['archived', 'Archived'],
+  ]
+  const clear = () => {
+    search('')
+    setMode('current')
+    showSearch(false)
+  }
   return (
     <>
       <SectionHead name="Projects">
@@ -48,21 +141,53 @@ export function Projects() {
         </button>
       </SectionHead>
       <JobShortcut />
-      <Tabs
-        items={[
-          ['current', 'Active'],
-          ['archived', 'Archived'],
-        ]}
-        value={mode}
-        onPick={setMode}
-      />
-      {mode === 'current' && <ProjectTools />}
+      <div className="project-filters">
+        <Tabs
+          className="orbit-pills"
+          label="Filter projects"
+          items={filters}
+          value={mode}
+          onPick={setMode}
+        />
+        <IconButton
+          label={finding ? 'Close project search' : 'Search projects'}
+          aria-expanded={finding}
+          onClick={() => {
+            search('')
+            showSearch(!finding)
+          }}
+        >
+          {finding ? <X size={20} /> : <FindProject size={20} />}
+        </IconButton>
+      </div>
+      {finding && (
+        <div className="project-search">
+          <input
+            autoFocus
+            aria-label="Find a project or task"
+            type="search"
+            placeholder="Search projects and tasks"
+            value={query}
+            onChange={(e) => search(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                search('')
+                showSearch(false)
+              }
+            }}
+          />
+        </div>
+      )}
+      {mode === 'current' && !finding && <ProjectTools />}
+      {mode === 'due' && <p className="hint">Overdue or due in the next 7 days</p>}
       {list.length ? (
         <div className="project-list">
-          {sortWork(list, work).map((row) => {
+          {list.map((row) => {
             const p = row.p
             return row.track || (row.handoff && !row.handoff.resolved) ? (
-              <ProjectCard row={row} key={p.id} />
+              <ProjectCard row={row} key={p.id}>
+                <NextAction row={row} />
+              </ProjectCard>
             ) : (
               <a className="project-card" key={p.id} href={'#project/' + p.id}>
                 <div className="project-card-head">
@@ -71,21 +196,40 @@ export function Projects() {
                   <ChevronRight size={20} />
                 </div>
                 {p.description && <p>{p.description}</p>}
+                <NextAction row={row} />
                 <div className="project-count">
                   <span>
                     {p.tasks.length
                       ? tasksDone(p) + ' of ' + p.tasks.length + ' tasks'
                       : 'No tasks yet'}
                   </span>
-                  <span>
-                    {p.links.length} linked {p.links.length === 1 ? 'post' : 'posts'}
-                  </span>
+                  {!!p.links.length && (
+                    <span>
+                      {p.links.length} linked {p.links.length === 1 ? 'post' : 'posts'}
+                    </span>
+                  )}
                 </div>
                 <ProjectBar project={p} />
               </a>
             )
           })}
         </div>
+      ) : query.trim() || !['current', 'archived'].includes(mode) ? (
+        <Empty
+          icon={FolderOpen}
+          title={
+            query.trim()
+              ? 'No matching projects'
+              : mode === 'tasks'
+                ? 'No open tasks'
+                : 'No projects in this view'
+          }
+          action={
+            <button className="button small" onClick={clear}>
+              Show active projects
+            </button>
+          }
+        />
       ) : (
         <Empty
           icon={FolderOpen}

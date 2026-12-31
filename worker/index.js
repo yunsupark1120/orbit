@@ -1,3 +1,4 @@
+import { bookmarks, editBookmarks } from './bookmarks.js'
 import buildMetadata from '../package.json' with { type: 'json' }
 import { listPanels, managePanel } from './panels.js'
 import { readWork, organizeWork, requestWork } from './work.js'
@@ -31,7 +32,7 @@ import { assistantInfo } from './generation.js'
 import { readUsage, recordUsage, removeUsage } from './usage.js'
 import { watchRoute } from './watch.js'
 import { readWidgets, saveWidget } from './widgets.js'
-import { ownerDiscussion, counts as discussionCounts } from './discussions.js'
+import { ownerDiscussion, postActivity, counts as discussionCounts } from './discussions.js'
 import { files } from 'orbit:bundle'
 
 const appVersion = buildMetadata.version
@@ -151,6 +152,13 @@ async function route(req, env) {
   const apiPath = path.match(/^\/api\/posts\/([a-zA-Z0-9_-]+)$/)
   const assetPath = path.match(/^\/api\/posts\/([a-zA-Z0-9_-]+)\/assets\/(video|cover|file)$/)
   const history = path.match(/^\/api\/posts\/([a-zA-Z0-9_-]+)\/versions$/)
+  if (path === '/api/bookmarks') {
+    requireValue(user && method === 'POST', 'Owner only', 403)
+    const input = await body(req)
+    const result = await editBookmarks(db, input)
+    if (input.action !== 'list') await notifyChange(db)
+    return json(result)
+  }
   if (path === '/api/discussions') {
     requireValue(user && method === 'POST', 'Owner only', 403)
     const request = await body(req)
@@ -232,6 +240,8 @@ async function route(req, env) {
       ...batch,
       appVersion,
       discussionCounts: await discussionCounts(db),
+      postActivity: await postActivity(db),
+      bookmarks: await bookmarks(db),
       storage: await storageSummary(db),
       projects: projectList,
       work,
@@ -302,7 +312,13 @@ async function route(req, env) {
   if (apiPath) {
     const id = apiPath[1]
     if (method === 'GET') return json({ post: await postById(db, id, !!user) })
-    if (method === 'PATCH') return json({ post: await updateMark(db, id, await body(req)) })
+    if (method === 'PATCH') {
+      const input = await body(req)
+      const post = await updateMark(db, id, input)
+      if (input.saved === undefined) return json({ post })
+      await notifyChange(db)
+      return json({ post, bookmarks: await bookmarks(db) })
+    }
     if (method === 'PUT')
       return json({ post: await editPost(db, id, await body(req), { bucket: env.BUCKET }) })
   }

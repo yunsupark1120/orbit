@@ -1,3 +1,4 @@
+import { checkInteractions } from './interaction-browser.mjs'
 import { checkJobs } from './jobs-browser.mjs'
 import { once } from 'node:events'
 import assert from 'node:assert/strict'
@@ -60,7 +61,12 @@ export async function checkDiscussions(browser, inspect = async () => {}) {
         const header = document.querySelector('.mobile-head')
         return {
           scroll: document.documentElement.scrollWidth,
-          visible: !send || send.bottom <= (mobile?.top || innerHeight),
+          visible:
+            !send ||
+            send.bottom <=
+              (document.querySelector('.sheet-comments[open]')
+                ? innerHeight
+                : mobile?.top || innerHeight),
           header: header.scrollWidth <= header.clientWidth + 1,
         }
       })
@@ -85,7 +91,9 @@ export async function checkDiscussions(browser, inspect = async () => {}) {
     await page.locator('.release-strip button').first().click()
     assert.ok((await page.locator('.version-meta').first().innerText()).includes(metadata.version))
     await fit('updates')
-    await btn('Open Messages').click()
+    await btn('Explore saved items').click()
+    await page.locator('.collection-shelf').waitFor()
+    await page.goto(cfg.origin + '/#messages')
     await input('Group message').waitFor()
     await fit('empty')
     await input('Who should reply').selectOption(editor.id)
@@ -118,7 +126,15 @@ export async function checkDiscussions(browser, inspect = async () => {}) {
     await link('Group chat').click()
     assert.equal(await input('Group message').inputValue(), 'Please show me the label.')
     await page.goto(cfg.origin + '/#feed')
+    await checkInteractions(page, fit, post.id)
+    await page.goto(cfg.origin + '/#feed')
     await btn('Comments').click()
+    await input('Comment').fill('Keep this draft')
+    await page.goBack()
+    await page.locator('.sheet-comments').waitFor({ state: 'detached' })
+    assert.equal(new URL(page.url()).hash, '#feed')
+    await page.locator('.post .comment-preview').click()
+    assert.equal(await input('Comment').inputValue(), 'Keep this draft')
     await input('Comment').fill('Which step did people miss?')
     await btn('Send').click()
     await btn('Resolve').waitFor()
@@ -130,6 +146,10 @@ export async function checkDiscussions(browser, inspect = async () => {}) {
       text: 'Two readers went straight to setup. They missed the example showing what an update looks like.',
     })
     await btn('Refresh messages').click()
+    await page.locator('.msg-nested').waitFor()
+    await btn('Hide replies').click()
+    assert.equal(await page.locator('.msg-nested').count(), 0)
+    await btn('View 1 reply').click()
     await page.locator('.msg-nested').waitFor()
     await page.locator('.msg-nested .msg-actions button').click()
     await input('Comment').fill('Where should we put the example?')

@@ -1,3 +1,4 @@
+import { InteractionProvider } from './interactions.jsx'
 import { Jobs } from './jobs.jsx'
 import { isJobPost } from '../common/jobs.js'
 import { Messages, MessageLink } from './messages.jsx'
@@ -419,6 +420,7 @@ function App() {
   const [data, set] = useState(null),
     [error, setError] = useState(''),
     [active, modal] = useState(null),
+    [commentsOpen, setCommentsOpen] = useState(false),
     [toast, note] = useState(null)
   const setDiscussionCounts = useCallback(
     (discussionCounts) => set((current) => (current ? { ...current, discussionCounts } : current)),
@@ -491,7 +493,7 @@ function App() {
     load()
   }, [load])
   useEffect(() => {
-    if (!data || active || draft) return
+    if (!data || (active && !commentsOpen) || draft) return
     let live = true
     async function check() {
       if (document.hidden || state.current.pending) return
@@ -509,7 +511,7 @@ function App() {
       live = false
       clearInterval(interval)
     }
-  }, [data?.revision, data?.appVersion, active, draft, load])
+  }, [data?.revision, data?.appVersion, active, commentsOpen, draft, load])
   useEffect(() => {
     const onShow = () => {
       if (!refreshed.current) return
@@ -608,7 +610,8 @@ function App() {
       if (
         (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') ||
           (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName))) &&
-        !active
+        !active &&
+        !document.querySelector('dialog[open]')
       ) {
         e.preventDefault()
         modal({ type: 'search' })
@@ -630,6 +633,8 @@ function App() {
   }, [])
   const chain = useRef(new Map())
   const update = useCallback((r) => {
+    if (r.bookmarks) set((d) => ({ ...d, bookmarks: r.bookmarks }))
+    if (r.postActivity) set((d) => ({ ...d, postActivity: { ...d.postActivity, ...r.postActivity } }))
     if (r.post)
       set((d) => ({
         ...d,
@@ -747,8 +752,8 @@ function App() {
     [mutate, update, load],
   )
   const watch = useCallback(
-    (p) => {
-      modal({ type: p.removedAt ? 'reader' : 'watch', post: p })
+    (p, filter = 'all') => {
+      modal({ type: p.removedAt ? 'reader' : 'watch', post: p, filter })
       if (!p.viewed) mark(p.id, { viewed: true })
     },
     [mark],
@@ -845,47 +850,49 @@ function App() {
       <NotificationProvider>
         <WorkProvider>
           <TimerProvider>
-            <div className={classes('app-shell', wide && 'wide-shell')}>
-              <a
-                className="skip"
-                href="#main"
-                onClick={(e) => {
-                  e.preventDefault()
-                  document.getElementById('main').focus()
-                }}
-              >
-                Skip to content
-              </a>
-              <Sidebar />
-              <MobileHead />
-              <main id="main" tabIndex="-1">
-                {page === 'dashboard' && data.appVersion && data.appVersion !== version && (
-                  <button className="button small" onClick={() => location.reload()}>
-                    Reload for v{data.appVersion}
-                  </button>
-                )}
-                {data.olderError && (
-                  <button className="button small" onClick={() => load(true)}>
-                    Retry older posts
-                  </button>
-                )}
-                {data.storage?.warn && page === 'dashboard' && (
-                  <a className="space-alert" href="#storage">
-                    Storage warning · Review video usage →
-                  </a>
-                )}
-                <Screens key={page === 'feed' ? page : route} />
-              </main>
-              {!wide && <Rail />}
-              <Nav mobile />
-            </div>
-            <Dialogs active={active} />
-            {toast && (
-              <div className={classes('toast', toast.failed && 'bad')} role="status">
-                {!toast.failed && <CircleCheck size={17} />}
-                {toast.message}
+            <InteractionProvider onComments={setCommentsOpen}>
+              <div className={classes('app-shell', wide && 'wide-shell')}>
+                <a
+                  className="skip"
+                  href="#main"
+                  onClick={(e) => {
+                    e.preventDefault()
+                    document.getElementById('main').focus()
+                  }}
+                >
+                  Skip to content
+                </a>
+                <Sidebar />
+                <MobileHead />
+                <main id="main" tabIndex="-1">
+                  {page === 'dashboard' && data.appVersion && data.appVersion !== version && (
+                    <button className="button small" onClick={() => location.reload()}>
+                      Reload for v{data.appVersion}
+                    </button>
+                  )}
+                  {data.olderError && (
+                    <button className="button small" onClick={() => load(true)}>
+                      Retry older posts
+                    </button>
+                  )}
+                  {data.storage?.warn && page === 'dashboard' && (
+                    <a className="space-alert" href="#storage">
+                      Storage warning · Review video usage →
+                    </a>
+                  )}
+                  <Screens key={page === 'feed' ? page : route} />
+                </main>
+                {!wide && <Rail />}
+                <Nav mobile />
               </div>
-            )}
+              <Dialogs active={active} />
+              {toast && (
+                <div className={classes('toast', toast.failed && 'bad')} role="status">
+                  {!toast.failed && <CircleCheck size={17} />}
+                  {toast.message}
+                </div>
+              )}
+            </InteractionProvider>
           </TimerProvider>
         </WorkProvider>
       </NotificationProvider>

@@ -1,4 +1,5 @@
 import {
+  addBookmarkFields,
   dateValue,
   workspaceDate,
   fromPost,
@@ -169,6 +170,7 @@ export async function changeFlags(db, { ids, ...data }) {
     fields.push('pinned_at=CASE WHEN ?=0 THEN 0 ELSE COALESCE(NULLIF(pinned_at,0),?) END')
     params.push(Number(data.pinned), Date.now())
   }
+  addBookmarkFields(fields, params, data.saved)
   requireValue(fields.length, 'Choose one or more marks.')
   const result = await db
     .prepare(

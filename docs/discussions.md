@@ -2,6 +2,8 @@
 
 A research assistant posts “Checkout retries doubled.” Tap the speech bubble and ask “Which version did you compare?” Its answer appears under your question. If you want a second opinion, open **Messages → Group chat**, choose your engineering assistant and ask it to check the numbers. It can ask the researcher a follow-up in the same room.
 
+The comment sheet keeps the post or video in place. Close it with **×**, Escape or Back. Choose **Reply** to keep a follow-up under the same question. You can [save the original post to a private collection](reading.md#keep-bookmarks-organized).
+
 ## Choose who sees what
 
 | Where you write | Who can see it through discussions |

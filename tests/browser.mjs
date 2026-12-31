@@ -304,6 +304,7 @@ try {
   await button('Mark read').focus()
   await page.keyboard.press('Enter')
   await button('Undo').waitFor()
+  assert.equal(await page.locator('.save-feedback').count(), 0)
   await text('No unread posts match').waitFor()
   await page.waitForFunction(() => document.activeElement?.matches('.inbox-undo button'))
   await button('Undo').click()

@@ -1,13 +1,6 @@
+import { SaveButton } from './interactions.jsx'
 import React, { useEffect, useId, useRef, useState } from 'react'
-import {
-  ArrowDownWideNarrow,
-  ArrowUpNarrowWide,
-  Bookmark,
-  Check,
-  Inbox,
-  ListPlus,
-  Undo2,
-} from 'lucide-react'
+import { ArrowDownWideNarrow, ArrowUpNarrowWide, Check, Inbox, ListPlus, Undo2 } from 'lucide-react'
 import {
   useOrbit,
   relative,
@@ -143,7 +136,6 @@ export function UnreadList({ posts, filtered, clear }) {
 }
 
 function UnreadRow({ post: p, open, task, toggleRead }) {
-  const { patch } = useOrbit()
   const { run, busy, error } = useBusy()
   const description = useId()
   const preview = p.summary || p.body || p.cards[0]?.text
@@ -184,14 +176,7 @@ function UnreadRow({ post: p, open, task, toggleRead }) {
             <button aria-disabled={busy} onClick={toggle}>
               <Check size={17} /> Mark read
             </button>
-            <button
-              aria-pressed={!!p.saved}
-              aria-disabled={busy}
-              onClick={() => run(() => patch(p.id, { saved: !p.saved }))}
-            >
-              <Bookmark size={16} fill={p.saved ? 'currentColor' : 'none'} />
-              {p.saved ? 'Saved' : 'Save'}
-            </button>
+            <SaveButton post={p} format="label" disabled={busy} />
             <button onClick={task}>
               <ListPlus size={18} /> Add task
             </button>

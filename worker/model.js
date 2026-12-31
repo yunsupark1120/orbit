@@ -366,6 +366,16 @@ export async function editPost(db, id, data, { allowMove = false, bucket } = {})
   }
   return postById(db, id)
 }
+// Both owner and connector updates share the same saved flag. Repeated
+// saves preserve their place and removing a bookmark clears membership.
+export function addBookmarkFields(fields, params, saved) {
+  if (saved === undefined) return
+  requireValue(typeof saved === 'boolean', 'Choose whether to save this post.')
+  if (saved) {
+    fields.push('saved_at=CASE WHEN saved=1 THEN saved_at ELSE ? END')
+    params.push(Date.now())
+  } else fields.push('saved_at=0', "saved_groups='[]'")
+}
 export async function updateMark(db, id, data) {
   requireValue(obj(data), 'Choose a post action.')
   const fields = [],
@@ -384,6 +394,7 @@ export async function updateMark(db, id, data) {
       args.push(+data[key])
     }
   }
+  addBookmarkFields(fields, args, data.saved)
   requireValue(fields.length, 'Choose a post action.')
   const row = await first(
     db,

@@ -1,3 +1,4 @@
+import { useInteractions } from './interactions.jsx'
 import React, { useCallback, useState, useEffect, useLayoutEffect, useRef } from 'react'
 import {
   Volume2,
@@ -29,15 +30,19 @@ function savedRate() {
 
 // Keep the scroll surface and the order of its snap targets stable throughout
 // a viewing session. An edit, pin or view receipt can still update a post.
-export function Viewer({ post, onClose }) {
+export function Viewer({ post, onClose, filter = 'all' }) {
   const { shorts, mark, widgets, saveWidget, notify, cursor } = useOrbit()
-  const [queue, setQueue] = useState(() => (shorts.some((p) => p.id === post.id) ? shorts : [post]))
+  const included = (p) => filter === 'all' || (filter === 'saved' ? p.saved : !p.viewed)
+  const [queue, setQueue] = useState(() => {
+    const rows = shorts.filter((p) => p.id === post.id || included(p))
+    return rows.some((p) => p.id === post.id) ? rows : [post]
+  })
   const loadingOlder = useRef(!!cursor)
   useEffect(() => {
     if (!loadingOlder.current) return
     if (!cursor) loadingOlder.current = false
     const known = new Set(queue.map((p) => p.id))
-    const older = shorts.filter((p) => !known.has(p.id))
+    const older = shorts.filter((p) => !known.has(p.id) && included(p))
     if (older.length) setQueue([...queue, ...older])
   }, [cursor, queue, shorts])
   const latest = new Map(shorts.map((p) => [p.id, p]))
@@ -139,6 +144,7 @@ export function Viewer({ post, onClose }) {
   const video = !!videoPath(p)
   useEffect(() => {
     const key = (e) => {
+      if (document.querySelectorAll('dialog[open]').length > 1) return
       if (
         e.altKey ||
         e.ctrlKey ||
@@ -245,6 +251,8 @@ export function Viewer({ post, onClose }) {
 
 function ShortPlayer({ post: p, focus, speed, muted, sound, light, step, prev, next }) {
   const { openPost } = useOrbit()
+  const covered = !!useInteractions().sheet,
+    resumeAfter = useRef(false)
   const asset = videoPath(p),
     artwork = backdrop(p)
   const video = useRef(null),
@@ -296,7 +304,7 @@ function ShortPlayer({ post: p, focus, speed, muted, sound, light, step, prev, n
     buffer(false)
   }
   async function start() {
-    if (!focus || document.hidden) return
+    if (!focus || covered || document.hidden) return
     const v = video.current
     if (ended || v?.ended) seek(0)
     if (!v) {
@@ -375,6 +383,20 @@ function ShortPlayer({ post: p, focus, speed, muted, sound, light, step, prev, n
       }
     }
   }, [focus, asset])
+  // Pause only the active item. A manual pause must survive opening comments.
+  useLayoutEffect(() => {
+    if (!focus) {
+      resumeAfter.current = false
+      return
+    }
+    if (covered) {
+      resumeAfter.current = !ended && (playing || !!(video.current && !video.current.paused))
+      stop()
+    } else if (resumeAfter.current) {
+      resumeAfter.current = false
+      if (!document.hidden) start()
+    }
+  }, [covered, focus])
   useEffect(() => {
     if (!focus || !waiting || error) {
       showLoading(false)
@@ -406,6 +428,7 @@ function ShortPlayer({ post: p, focus, speed, muted, sound, light, step, prev, n
   useEffect(() => {
     if (!focus) return
     const key = (e) => {
+      if (document.querySelectorAll('dialog[open]').length > 1) return
       if (
         e.altKey ||
         e.ctrlKey ||
@@ -441,7 +464,7 @@ function ShortPlayer({ post: p, focus, speed, muted, sound, light, step, prev, n
             ref={video}
             src={asset}
             onPlaying={(e) => {
-              if (!focus || document.hidden) {
+              if (!focus || covered || document.hidden) {
                 e.currentTarget.pause()
                 return
               }

@@ -514,7 +514,7 @@ export function WorkModule() {
   )
 }
 
-export function ProjectCard({ row }) {
+export function ProjectCard({ row, children }) {
   const { p, track, title, label, needs, unseen, at, item, additional } = row
   const data = track?.snapshot
   return (
@@ -568,6 +568,7 @@ export function ProjectCard({ row }) {
           <span className="work-warning">Refresh failed · Showing last saved activity</span>
         ) : null}
       </div>
+      {children}
     </a>
   )
 }

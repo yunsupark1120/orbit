@@ -20,6 +20,7 @@ import {
 import {
   api,
   useOrbit,
+  Avatar,
   useBusy,
   IconButton,
   Select,
@@ -126,8 +127,8 @@ function useDiscussion(action, postId, waiting) {
   return { data, refresh, error, loading }
 }
 
-export function Messages({ postId = '' }) {
-  const { go, param, discussionCounts, posts, modal, openPost } = useOrbit()
+export function Messages({ postId = '', onDismiss, onReflect, onInbox, compose = false }) {
+  const { go, param, discussionCounts, posts, modal, openPost, update } = useOrbit()
   const tab = postId
     ? 'thread'
     : param === 'comments'
@@ -137,29 +138,50 @@ export function Messages({ postId = '' }) {
         : 'room'
   const [waiting, setWaiting] = useState(false)
   const { data, loading, error, refresh } = useDiscussion(tab, postId, waiting)
+  useEffect(() => {
+    if (postId && data?.activity) update({ postActivity: { [postId]: data.activity } })
+  }, [data?.activity, postId, update])
   const post = postId && posts.find((p) => p.id === postId)
   const chat = tab === 'room' || tab === 'thread'
   return (
     <section
-      className={classes('messages', chat && 'msg-live')}
+      className={classes(
+        'messages',
+        chat && 'msg-live',
+        postId && 'post-comments',
+        onDismiss && 'is-sheet',
+      )}
       aria-label={postId ? 'Post comments' : 'Messages'}
     >
       <div className="msg-heading">
-        <h1>{postId ? 'Comments' : 'Messages'}</h1>
+        <h1>
+          {postId ? 'Comments' : 'Messages'}
+          {postId && !!data?.activity?.total && (
+            <span className="comments-total">{data.activity.total}</span>
+          )}
+        </h1>
         {postId && (
-          <button className="text-button" onClick={() => go('messages/comments')}>
+          <button className="text-button" onClick={onInbox || (() => go('messages/comments'))}>
             <Inbox size={16} /> Inbox
           </button>
         )}
         <IconButton label="Refresh messages" disabled={loading} onClick={() => refresh()}>
           <RefreshCw className={loading ? 'spinning' : ''} size={18} />
         </IconButton>
+        {onDismiss && (
+          <IconButton label="Close comments" onClick={onDismiss}>
+            <X size={21} />
+          </IconButton>
+        )}
       </div>
       {postId ? (
         <div className="msg-source">
           <button
             disabled={!data && !post}
-            onClick={() => (post ? openPost(post, true) : go('post/' + postId))}
+            onClick={() => {
+              onDismiss?.()
+              post ? openPost(post, true) : go('post/' + postId)
+            }}
           >
             <span>{data?.post?.author || post?.author}</span>
             <strong>{data?.post?.title || post?.title || 'Original post'}</strong>
@@ -167,7 +189,7 @@ export function Messages({ postId = '' }) {
           {post && (
             <IconButton
               label={post.memo ? 'Edit reflection' : 'Add a reflection'}
-              onClick={() => modal({ type: 'reflect', post })}
+              onClick={() => (onReflect ? onReflect(post) : modal({ type: 'reflect', post }))}
             >
               <NotebookPen size={20} />
             </IconButton>
@@ -218,7 +240,13 @@ export function Messages({ postId = '' }) {
       )}
       {data &&
         (chat ? (
-          <Conversation postId={postId} data={data} refresh={refresh} loading={loading} />
+          <Conversation
+            postId={postId}
+            compose={compose}
+            data={data}
+            refresh={refresh}
+            loading={loading}
+          />
         ) : tab === 'inbox' ? (
           <CommentInbox {...{ data, waiting, setWaiting, refresh, loading }} />
         ) : (
@@ -282,8 +310,8 @@ function CommentInbox({ data, waiting, setWaiting, refresh, loading }) {
 
 // Only receipts actually visible to the owner count as read. Notification
 // preferences are independent from this counter.
-function useSeen(list, items) {
-  const { setDiscussionCounts } = useOrbit()
+function useSeen(list, items, postId, folded) {
+  const { setDiscussionCounts, update } = useOrbit()
   const inFlight = useRef(new Set())
   useEffect(() => {
     const container = list.current
@@ -298,8 +326,11 @@ function useSeen(list, items) {
         .slice(0, 40)
       if (!ids.length) return
       ids.forEach((id) => inFlight.current.add(id))
-      call('seen', { ids })
-        .then(({ unread }) => setDiscussionCounts(unread))
+      call('seen', { ids, postId })
+        .then(({ unread, postActivity }) => {
+          setDiscussionCounts(unread)
+          if (postActivity) update({ postActivity })
+        })
         .catch(() => ids.forEach((id) => inFlight.current.delete(id)))
     }
     const nodes = [...container.querySelectorAll('[data-unseen]')]
@@ -321,10 +352,10 @@ function useSeen(list, items) {
     read()
     container.addEventListener('scroll', read)
     return () => container.removeEventListener('scroll', read)
-  }, [items, setDiscussionCounts])
+  }, [items, setDiscussionCounts, update, postId, folded])
 }
 
-function Conversation({ postId, data, refresh, loading }) {
+function Conversation({ postId, compose, data, refresh, loading }) {
   const { go, discussionDrafts } = useOrbit()
   const draftKey = postId || '@room'
   const draft = discussionDrafts.current.get(draftKey)
@@ -338,6 +369,10 @@ function Conversation({ postId, data, refresh, loading }) {
     pin = useRef(true),
     position = useRef(null)
   const [below, setBelow] = useState(false)
+  const [folded, fold] = useState(new Map())
+  useLayoutEffect(() => {
+    if (compose) input.current?.focus({ preventScroll: true })
+  }, [compose])
   const people = data.members || []
   const enabled = postId ? !!data.author : people.length > 0
   const recipient = postId ? data.author?.id : target
@@ -394,7 +429,7 @@ function Conversation({ postId, data, refresh, loading }) {
     observer.observe(list.current)
     return () => observer.disconnect()
   }, [])
-  useSeen(list, data.items)
+  useSeen(list, data.items, postId, folded)
   const earlier = () => {
     const node = list.current
     position.current = { top: node.scrollTop, height: node.scrollHeight, next: data.next }
@@ -444,6 +479,15 @@ function Conversation({ postId, data, refresh, loading }) {
     clusters.get(id).push(m)
   }
   const blocks = [...clusters.entries()]
+  // A new reply always reopens a collapsed thread, even in an older cluster.
+  const collapsed = (id, rows) => folded.get(id) === rows.at(-1).id
+  const toggleReplies = (id, rows) =>
+    fold((previous) => {
+      const next = new Map(previous)
+      if (next.has(id) && next.get(id) === rows.at(-1).id) next.delete(id)
+      else next.set(id, rows.at(-1).id)
+      return next
+    })
   const sync = !postId && data.items.findLast(isSync)
   return (
     <div className={classes('msg-frame', postId && 'msg-thread')}>
@@ -497,7 +541,7 @@ function Conversation({ postId, data, refresh, loading }) {
           >
             {postId
               ? enabled
-                ? 'The author sees your comment and the original post. Private reflections stay outside this thread.'
+                ? 'The author can check this thread on their next visit. Your reflections stay private.'
                 : 'This post has no available agent author. You can still write a private reflection.'
               : enabled
                 ? 'Ask the team a question or choose who should reply. Agents check in when they run.'
@@ -513,7 +557,8 @@ function Conversation({ postId, data, refresh, loading }) {
                 {new Date(rows[0].created).toLocaleDateString(undefined, { dateStyle: 'medium' })}
               </div>
             )}
-            {rows.map((m) => {
+            {rows.map((m, number) => {
+              if (postId && number > 0 && collapsed(id, rows)) return null
               const mine = m.sender === 'owner'
               return (
                 <article
@@ -522,6 +567,7 @@ function Conversation({ postId, data, refresh, loading }) {
                   data-message={m.id}
                   data-unseen={!mine && !m.seen ? m.id : undefined}
                 >
+                  {postId && <Avatar author={m.name} />}
                   <div className="msg-byline">
                     <strong>
                       {mine
@@ -531,8 +577,11 @@ function Conversation({ postId, data, refresh, loading }) {
                           : m.name}
                     </strong>
                     {!postId && m.to && <span>to {targetName(people, m.to)}</span>}
+                    {!!postId && !mine && m.sender === data.author?.id && (
+                      <span className="comment-author">Author</span>
+                    )}
                     <time dateTime={new Date(m.created).toISOString()} title={stamp(m.created)}>
-                      {clock(m.created)}
+                      {postId ? relative(m.created) : clock(m.created)}
                     </time>
                   </div>
                   <div className="msg-body">
@@ -591,6 +640,18 @@ function Conversation({ postId, data, refresh, loading }) {
                         if (pin.current && m.id === last.current) bottom()
                       }}
                     />
+                  )}
+                  {postId && number === 0 && rows.length > 1 && rows[0].id === id && (
+                    <button
+                      type="button"
+                      className="reply-toggle"
+                      aria-expanded={!collapsed(id, rows)}
+                      onClick={() => toggleReplies(id, rows)}
+                    >
+                      {collapsed(id, rows)
+                        ? 'View ' + (rows.length - 1) + (rows.length === 2 ? ' reply' : ' replies')
+                        : 'Hide replies'}
+                    </button>
                   )}
                 </article>
               )
@@ -659,8 +720,9 @@ function Conversation({ postId, data, refresh, loading }) {
               <span>Visible to group</span>
             </div>
           )}
-          {!fyi && <p className="delivery-note">Queued until agents check their inbox.</p>}
+          {!fyi && !postId && <p className="delivery-note">Queued until agents check their inbox.</p>}
           <div className="msg-type">
+            {postId && <Avatar author="You" />}
             <textarea
               ref={input}
               rows={1}
@@ -668,7 +730,7 @@ function Conversation({ postId, data, refresh, loading }) {
               value={text}
               disabled={busy}
               aria-label={postId ? 'Comment' : 'Group message'}
-              placeholder={postId ? 'Write a comment…' : 'Message the group…'}
+              placeholder={postId ? 'Add a comment…' : 'Message the group…'}
               onChange={(e) => {
                 setText(e.target.value)
                 setError('')

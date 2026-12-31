@@ -1,6 +1,15 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { Plus, Gauge, Pencil, Trash2, TimerReset } from 'lucide-react'
-import { useOrbit, Modal, Submit, ErrorLine, SectionHead, IconButton, useBusy } from './shared.jsx'
+import {
+  useOrbit,
+  Modal,
+  Submit,
+  ErrorLine,
+  SectionHead,
+  Tabs,
+  IconButton,
+  useBusy,
+} from './shared.jsx'
 import { dateLabel } from '../common/profile.js'
 
 function Counter({ counter: c, summary = false }) {
@@ -80,6 +89,12 @@ export function UsageSummary() {
 }
 export function UsagePage() {
   const { usage, modal } = useOrbit()
+  const [order, pick] = useState('recent')
+  const readings = usage.counters.slice()
+  if (order === 'reset')
+    readings.sort((a, b) => (Date.parse(a.resetAt) || Infinity) - (Date.parse(b.resetAt) || Infinity))
+  if (order === 'low') readings.sort((a, b) => a.remaining / a.allowance - b.remaining / b.allowance)
+  if (order === 'recent') readings.sort((a, b) => Date.parse(b.observedAt) - Date.parse(a.observedAt))
   return (
     <div className="usage-page">
       <SectionHead name="Usage">
@@ -92,8 +107,21 @@ export function UsagePage() {
         Track an allowance in any unit. These readings come from you or a connected agent. They do not
         change spending limits or query providers.
       </p>
+      {readings.length > 1 && (
+        <Tabs
+          className="orbit-pills"
+          label="Sort readings"
+          items={[
+            ['recent', 'Recent'],
+            ['reset', 'Reset date'],
+            ['low', 'Lowest left'],
+          ]}
+          value={order}
+          onPick={pick}
+        />
+      )}
       <div className="reading-grid">
-        {usage.counters.map((c) => (
+        {readings.map((c) => (
           <Counter key={c.owner + '/' + c.name} counter={c} />
         ))}
       </div>

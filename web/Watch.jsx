@@ -1,20 +1,33 @@
+import { SaveButton, CommentPreview, useInteractions } from './interactions.jsx'
 import React, { useEffect, useRef, useState } from 'react'
-import { Bookmark, Plus, PlaySquare, MessageCircle } from 'lucide-react'
-import { useOrbit, api, mediaPath, clock, relative, Empty, Tabs, SectionHead } from './shared.jsx'
+import { Plus, PlaySquare, MessageCircle } from 'lucide-react'
+import { useOrbit, api, mediaPath, clock, relative, Empty, Tabs, Avatar } from './shared.jsx'
 import { PostMenu } from './feed.jsx'
 export function VideoTabs() {
-  const { page, go } = useOrbit()
+  const { page, go, modal, posts } = useOrbit()
+  const short = page === 'shorts'
+  const kind = short ? 'short' : 'video'
+  const canAdd = short || posts.some((p) => p.kind === kind && !p.archived && !p.removedAt)
   return (
-    <Tabs
-      className="video-tabs"
-      items={[
-        ['watch', 'Watch'],
-        ['shorts', 'Shorts'],
-      ]}
-      label="Videos"
-      value={page}
-      onPick={go}
-    />
+    <header className="media-header">
+      <h1 className="orbit-visually-hidden">{short ? 'Shorts' : 'Videos'}</h1>
+      <Tabs
+        className="video-tabs"
+        items={[
+          ['watch', 'Watch'],
+          ['shorts', 'Shorts'],
+        ]}
+        label="Videos"
+        value={page}
+        onPick={go}
+      />
+      {canAdd && (
+        <button className="button small" onClick={() => modal({ type: 'compose', kind })}>
+          <Plus size={16} />
+          New {kind}
+        </button>
+      )}
+    </header>
   )
 }
 function Player({ p, start }) {
@@ -22,6 +35,19 @@ function Player({ p, start }) {
     ref = useRef(),
     last = useRef(0),
     [warning, warn] = useState('')
+  const covered = !!useInteractions().sheet,
+    resumeAfter = useRef(false)
+  useEffect(() => {
+    const video = ref.current
+    if (!video) return
+    if (covered) {
+      resumeAfter.current = !video.paused && !video.ended
+      if (resumeAfter.current) video.pause()
+    } else if (resumeAfter.current) {
+      resumeAfter.current = false
+      if (!document.hidden) video.play().catch(() => {})
+    }
+  }, [covered])
   const chapters = (p.body || '')
     .split('\n')
     .map((line) => line.match(/^(\d{1,2}:\d{2}(?::\d{2})?)\s+(.+)/))
@@ -98,21 +124,10 @@ function Player({ p, start }) {
           <MessageCircle size={16} />
           Ask about this
         </button>
-        <button
-          className="button small"
-          aria-pressed={p.saved}
-          onClick={() => mark(p.id, { saved: !p.saved })}
-        >
-          <Bookmark fill={p.saved ? 'currentColor' : 'none'} size={16} />
-          {p.saved ? 'Saved' : 'Save'}
-        </button>
-        {p.author !== 'You' && !p.library && !p.archived && (
-          <button className="button small" onClick={() => go('comments/' + p.id)}>
-            Comments
-          </button>
-        )}
+        <SaveButton post={p} format="label" className="button small" />
         <PostMenu post={p} />
       </div>
+      <CommentPreview post={p} video />
       {p.summary && <p>{p.summary}</p>}
       {!!chapters.length && (
         <details>
@@ -165,7 +180,9 @@ export function Watch() {
     return row?.post_id === v.id ? row.position : 0
   }
   const list = videos
-    .filter((v) => v !== p && (filter === 'all' || v.saved))
+    .filter(
+      (v) => v !== p && (param || filter === 'all' || (filter === 'saved' ? v.saved : resume(v) > 0)),
+    )
     .sort(
       (a, b) =>
         Number(!!resume(b)) - Number(!!resume(a)) ||
@@ -192,16 +209,7 @@ export function Watch() {
         ) : (
           <Empty title="Video unavailable" />
         )
-      ) : (
-        <SectionHead name="Watch">
-          {!!videos.length && (
-            <button className="button small" onClick={upload}>
-              <Plus size={16} />
-              New video
-            </button>
-          )}
-        </SectionHead>
-      )}
+      ) : null}
       {!videos.length && !param ? (
         <Empty
           icon={PlaySquare}
@@ -220,45 +228,65 @@ export function Watch() {
           {p && list.length > 0 && <h2>Up next</h2>}
           {!param && videos.length > 0 && (
             <Tabs
-              className="watch-filters"
+              label="Filter videos"
+              className="watch-filters orbit-pills"
               items={[
                 ['all', 'All'],
+                ...(videos.some((v) => resume(v) > 0) || filter === 'resume'
+                  ? [['resume', 'In progress']]
+                  : []),
                 ['saved', 'Saved'],
               ]}
               value={filter}
               onPick={choose}
             />
           )}
-          {!list.length && filter === 'saved' && (
+          {!param && !list.length && filter === 'saved' && (
             <Empty title="No saved videos yet">Tap Save under a video to find it here.</Empty>
+          )}
+          {!param && filter === 'all' && list.length > 0 && resume(list[0]) > 0 && (
+            <h2 className="media-label">Continue watching</h2>
           )}
           <div className="watch-grid">
             {list.map((v, i) => (
-              <a href={'#watch/' + v.id} key={v.id}>
-                <div className="watch-thumb">
-                  {v.coverId ? (
-                    <img loading="lazy" alt="" src={mediaPath(v.coverId)} />
-                  ) : (
-                    <video
-                      muted
-                      playsInline
-                      preload={i < 6 ? 'metadata' : 'none'}
-                      src={mediaPath(v.videoId) + '#t=0.1'}
-                    />
-                  )}
-                  <span>{clock(v.duration)}</span>
-                  {!!resume(v) && (
-                    <>
-                      <b>Resume</b>
-                      <i style={{ width: Math.min(100, (100 * resume(v)) / v.duration) + '%' }} />
-                    </>
-                  )}
-                </div>
-                <h3>{v.title}</h3>
-                <div className="watch-meta">
-                  {v.topic} · {relative(v.created)}
-                </div>
-              </a>
+              <React.Fragment key={v.id}>
+                {!param && filter === 'all' && i > 0 && !!resume(list[i - 1]) && !resume(v) && (
+                  <h2 className="media-label">More videos</h2>
+                )}
+                <article className="video-result">
+                  <a href={'#watch/' + v.id} aria-label={'Watch ' + v.title}>
+                    <div className="watch-thumb">
+                      {v.coverId ? (
+                        <img loading="lazy" alt="" src={mediaPath(v.coverId)} />
+                      ) : (
+                        <video
+                          muted
+                          playsInline
+                          preload={i < 6 ? 'metadata' : 'none'}
+                          src={mediaPath(v.videoId) + '#t=0.1'}
+                        />
+                      )}
+                      <span>{clock(v.duration)}</span>
+                      {!!resume(v) && (
+                        <>
+                          <b>{clock(Math.max(0, v.duration - resume(v)))} left</b>
+                          <i style={{ width: Math.min(100, (100 * resume(v)) / v.duration) + '%' }} />
+                        </>
+                      )}
+                    </div>
+                    <div className="video-byline">
+                      <Avatar author={v.author} />
+                      <div>
+                        <h3>{v.title}</h3>
+                        <div className="watch-meta">
+                          {v.author} · {v.topic} · {relative(v.created)}
+                        </div>
+                      </div>
+                    </div>
+                  </a>
+                  <SaveButton post={v} label={'Save ' + v.title} />
+                </article>
+              </React.Fragment>
             ))}
           </div>
         </>

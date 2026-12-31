@@ -1,5 +1,6 @@
+import { SaveButton, CollectionShelf, useInteractions } from './interactions.jsx'
 import React, { useRef, useState } from 'react'
-import { Pin } from 'lucide-react'
+import { Pin, LayoutGrid, List, SlidersHorizontal } from 'lucide-react'
 import {
   Search,
   Plus,
@@ -93,7 +94,7 @@ export function MaterialRow({ post: p, dense = false, pinned = false }) {
         <ItemIcon post={p} />
         <span>
           <strong>{p.title}</strong>
-          <small>{[kind, project?.title || p.topic].filter(Boolean).join(' · ')}</small>
+          <small>{[...new Set([kind, project?.title || p.topic].filter(Boolean))].join(' · ')}</small>
         </span>
       </button>
       {(!dense || pinned) && (
@@ -108,17 +109,35 @@ export function MaterialRow({ post: p, dense = false, pinned = false }) {
           <Pin size={17} fill={p.pinnedAt ? 'currentColor' : 'none'} />
         </IconButton>
       )}
-      {!dense && (
-        <IconButton
-          label={p.saved ? 'Remove bookmark' : 'Save material'}
-          aria-pressed={!!p.saved}
-          onClick={() => mark(p.id, { saved: !p.saved })}
-        >
-          <Bookmark size={18} fill={p.saved ? 'currentColor' : 'none'} />
-        </IconButton>
-      )}
+      {!dense && <SaveButton post={p} label="Save material" />}
       <AskButton post={p} compact={dense} />
     </div>
+  )
+}
+const layoutKey = 'orbit-library-view'
+function libraryView() {
+  try {
+    return window.localStorage.getItem(layoutKey) === 'grid'
+  } catch {
+    return false
+  }
+}
+function MaterialTile({ post: p }) {
+  const { openPost } = useOrbit()
+  const [kind, Icon] = materialType(p)
+  return (
+    <article className="material-tile">
+      <button className="tile-open" onClick={() => openPost(p)} aria-label={'Open ' + p.title}>
+        <ItemIcon post={p} />
+        <strong>{p.title}</strong>
+        <span>
+          <Icon size={14} />
+          {kind}
+          {!!p.pinnedAt && <Pin size={14} fill="currentColor" aria-label="Pinned" />}
+        </span>
+      </button>
+      <SaveButton post={p} label={'Save ' + p.title} />
+    </article>
   )
 }
 const filters = [
@@ -134,17 +153,30 @@ const filters = [
   ['video', 'Videos'],
 ]
 export function Library() {
+  const { index, groups } = useInteractions()
+  const [collection, select] = useState('')
+  const [grid, setGrid] = useState(libraryView)
+  const [more, expand] = useState(false)
+  const changeView = () => {
+    setGrid(!grid)
+    try {
+      window.localStorage.setItem(layoutKey, !grid ? 'grid' : 'list')
+    } catch {}
+  }
+  const current = groups.find((g) => g.id === collection)
   const { posts, projects, param, modal, go } = useOrbit()
   const [q, setQuery] = useState(''),
     [project, setProject] = useState(''),
     [order, sort] = useState('new')
   const [filter, pick] = useState(filters.some(([key]) => key === param) ? param : 'all')
+  const filtered = !!project || order !== 'new'
   const myProject = projects.find((proj) => proj.id === project)
   const words = q.toLocaleLowerCase().trim().split(/\s+/)
   const items = posts.filter((p) => {
     if (p.archived || (myProject && !myProject.links.includes(p.id))) return false
     if (filter === 'files' && !(p.fileId || p.coverId || p.videoId)) return false
-    if (filter === 'saved' && !p.saved) return false
+    if (filter === 'saved' && (!p.saved || (current && !index.get(p.id)?.groups.includes(collection))))
+      return false
     if (filter === 'pinned' && !p.pinnedAt) return false
     if (filter === 'links' && !p.sources.length) return false
     if (filter === 'github' && !githubRefs(p).length) return false
@@ -152,6 +184,8 @@ export function Library() {
     const text = allText(p)
     return words.every((w) => text.includes(w))
   })
+  if (filter === 'saved' && order === 'new')
+    items.sort((a, b) => (index.get(b.id)?.at || 0) - (index.get(a.id)?.at || 0))
   if (filter === 'pinned' && order === 'new') items.sort((a, b) => b.pinnedAt - a.pinnedAt)
   if (order === 'title') items.sort((a, b) => a.title.localeCompare(b.title))
   if (order === 'updated') items.sort((a, b) => b.updated - a.updated)
@@ -164,24 +198,63 @@ export function Library() {
         </button>
       </SectionHead>
       <div className="library-tools">
-        <div className="search-field">
-          <Search size={19} />
-          <input
-            type="search"
-            placeholder="Search titles, notes, links and files"
-            aria-label="Search library"
-            value={q}
-            onChange={(e) => setQuery(e.target.value)}
-          />
+        <div className="library-search">
+          <div className="search-field">
+            <Search size={19} />
+            <input
+              type="search"
+              placeholder="Search your library"
+              aria-label="Search library"
+              value={q}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </div>
+          <IconButton
+            label="Sort and filter"
+            aria-expanded={more}
+            aria-controls="material-filters"
+            className={more || filtered ? 'filtering' : ''}
+            onClick={() => expand(!more)}
+          >
+            <SlidersHorizontal size={20} />
+          </IconButton>
         </div>
         <div className="filter-chips" role="group" aria-label="Material type">
           {filters.map(([id, title]) => (
-            <button key={id} aria-pressed={id === filter} onClick={() => pick(id)}>
+            <button
+              key={id}
+              aria-pressed={id === filter}
+              onClick={(e) => {
+                pick(id)
+                e.currentTarget.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+              }}
+            >
               {title}
             </button>
           ))}
         </div>
-        <div className="library-selects">
+        {!more && filtered && (
+          <div className="applied-filters">
+            <button type="button" onClick={() => expand(true)}>
+              {[
+                myProject?.title,
+                order === 'updated' ? 'Last edited' : order === 'title' ? 'Title A–Z' : '',
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </button>
+            <IconButton
+              label="Clear sort and project"
+              onClick={() => {
+                setProject('')
+                sort('new')
+              }}
+            >
+              <X size={16} />
+            </IconButton>
+          </div>
+        )}
+        <div className="library-selects" id="material-filters" hidden={!more}>
           <Select
             aria-label="Filter by project"
             value={project}
@@ -197,12 +270,31 @@ export function Library() {
               ))}
           </Select>
           <Select aria-label="Sort materials" value={order} onChange={(e) => sort(e.target.value)}>
-            <option value="new">{filter === 'pinned' ? 'Recently pinned' : 'Newest first'}</option>
+            <option value="new">
+              {filter === 'pinned'
+                ? 'Recently pinned'
+                : filter === 'saved'
+                  ? 'Recently saved'
+                  : 'Newest first'}
+            </option>
             <option value="updated">Last edited</option>
             <option value="title">Title A–Z</option>
           </Select>
+          {filtered && more && (
+            <IconButton
+              label="Clear sort and project"
+              onClick={() => {
+                setProject('')
+                sort('new')
+                expand(false)
+              }}
+            >
+              <X size={17} />
+            </IconButton>
+          )}
         </div>
       </div>
+      {filter === 'saved' && <CollectionShelf active={current?.id} onPick={select} />}
       <div className="library-caption">
         <span aria-live="polite">
           {items.length} {items.length === 1 ? 'item' : 'items'}
@@ -210,9 +302,40 @@ export function Library() {
         <button className="text-button" onClick={() => go('saved')}>
           Saved &amp; archived
         </button>
+        <IconButton label={grid ? 'List view' : 'Grid view'} onClick={changeView}>
+          {grid ? <List size={20} /> : <LayoutGrid size={19} />}
+        </IconButton>
       </div>
       {items.length ? (
-        items.map((p) => <MaterialRow post={p} key={p.id} />)
+        grid ? (
+          <div className="material-grid">
+            {items.map((p) => (
+              <MaterialTile key={p.id} post={p} />
+            ))}
+          </div>
+        ) : (
+          items.map((p) => <MaterialRow post={p} key={p.id} />)
+        )
+      ) : filter === 'saved' && !q.trim() && !project ? (
+        <Empty
+          icon={Bookmark}
+          title={current ? 'This collection is empty' : 'Save something for later'}
+          action={
+            current ? (
+              <button className="button" onClick={() => select('')}>
+                All bookmarks
+              </button>
+            ) : (
+              <a href="#feed" className="button">
+                Explore feed
+              </a>
+            )
+          }
+        >
+          {current
+            ? 'Tap + to add saved posts or hold a bookmark on any post.'
+            : 'Tap the bookmark on any post, video or material to find it here.'}
+        </Empty>
       ) : (
         <Empty
           icon={Files}
