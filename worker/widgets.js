@@ -1,3 +1,4 @@
+import { stages, dayString, listingURL, identity, adjustable } from '../common/jobs.js'
 import { repository } from '../common/work.js'
 import { normalizeLayout } from '../common/workspace.js'
 import { defaultWidgets } from '../common/layout.js'
@@ -5,6 +6,46 @@ import { validTimer, speeds } from '../common/timer.js'
 import { str, getId, requireValue, obj } from './model.js'
 
 const normalize = {
+  jobSteps(value) {
+    requireValue(Array.isArray(value) && value.length <= 180, 'Keep up to 180 personal job updates.')
+    const items = value.map((v) => {
+      requireValue(
+        obj(v) &&
+          typeof v.stage === 'string' &&
+          Object.hasOwn(stages, v.stage) &&
+          typeof v.manual === 'boolean',
+        'Choose a job stage.',
+      )
+      const item = {
+        company: str(v.company, 'Company', 100, true),
+        role: str(v.role, 'Role', 200, true),
+        location: str(v.location, 'Location', 100),
+        stage: v.stage,
+        manual: v.manual,
+        next: str(v.next, 'Next step', 900),
+        due: str(v.due, 'Follow-up', 10),
+        url: str(v.url, 'Posting link', 1200),
+      }
+      requireValue(!item.due || dayString(item.due), 'Choose a valid follow-up date.')
+      requireValue(!item.url || listingURL(item.url), 'Use a public HTTPS job link.')
+      if (!v.manual && v.fields !== undefined) {
+        requireValue(
+          Array.isArray(v.fields) &&
+            v.fields.length > 0 &&
+            v.fields.length <= adjustable.length &&
+            v.fields.every((k) => adjustable.includes(k)),
+          'Choose supported application fields.',
+        )
+        item.fields = [...new Set(v.fields)]
+      }
+      return item
+    })
+    requireValue(
+      new Set(items.map(identity)).size === items.length,
+      'This application is already on the board.',
+    )
+    return items
+  },
   layout: normalizeLayout,
   timer(value) {
     requireValue(validTimer(value), 'Choose a valid focus timer.')

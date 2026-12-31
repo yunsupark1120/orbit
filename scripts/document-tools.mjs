@@ -41,6 +41,7 @@ const doc = [
   '',
   '## Additional permissions',
   '',
+  '- `discuss` includes the shared room history and comments on posts from this connection. See [inbox examples](discussions.md#tool-examples) for routing and retries.',
   '- Linking a new post to a project also requires `projects`. Adding or replacing a file, cover or video requires `files`.',
   '- Reading marks, reflections, pins or layout requires `organize` alongside `read`. Editing the dashboard focus list through the task tool also requires `organize`.',
   '- Topic lists and date suggestions in the utilities tool require `read` alongside `organize`.',

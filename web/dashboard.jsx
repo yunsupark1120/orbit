@@ -1,3 +1,5 @@
+import { JobModule } from './jobs.jsx'
+import { UpdateNotice } from './updates.jsx'
 import { AgentPanel } from './panels.jsx'
 import { Welcome } from './agents.jsx'
 import { profile } from '../common/profile.js'
@@ -352,6 +354,7 @@ export function DashboardModules({ feed = false }) {
         .filter((row) => row.refs.length)
     : []
   const modules = {
+    jobs: <JobModule />,
     panels: activePanels.length > 0 && activePanels.map((p) => <AgentPanel key={p.id} panel={p} />),
     brief: <LatestBrief brief={brief} today={today} />,
     days: <DateGroup dashboard />,
@@ -451,6 +454,7 @@ export function Dashboard() {
         </a>
       </div>
       {!posts.length && !projects.length && !cursor && !panels.length && <Welcome />}
+      <UpdateNotice />
       <DashboardModules />
     </>
   )

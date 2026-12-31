@@ -1,4 +1,5 @@
 export const permissions = {
+  discuss: 'Read and write the shared group chat and answer comments on this connection’s posts',
   panels: 'Publish and update this connection’s own dashboard panels',
   read: 'Read posts, library, dates and project details',
   publish: 'Create posts and briefings',
@@ -11,6 +12,7 @@ export const permissions = {
 }
 // The web UI and local provisioning CLI offer the same least-privilege starting points.
 export const roles = {
+  collaborator: { title: 'Team member', scopes: ['read', 'publish', 'discuss'] },
   reader: { title: 'Reader', scopes: ['read'] },
   briefing: { title: 'Briefing writer', scopes: ['publish'] },
   projects: { title: 'Project assistant', scopes: ['read', 'projects', 'questions'] },
@@ -21,6 +23,9 @@ export const roles = {
 export const defaultScopes = ['read', 'publish']
 export const toolScopes = {
   orbit_posting_guide: [],
+  read_orbit_inbox: ['discuss'],
+  reply_to_orbit_comment: ['discuss'],
+  send_orbit_message: ['discuss'],
   read_orbit_panels: ['panels'],
   report_orbit_panel: ['panels'],
   read_orbit: ['read'],

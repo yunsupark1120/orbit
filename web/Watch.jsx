@@ -18,7 +18,7 @@ export function VideoTabs() {
   )
 }
 function Player({ p, start }) {
-  const { modal, mark } = useOrbit(),
+  const { modal, mark, go } = useOrbit(),
     ref = useRef(),
     last = useRef(0),
     [warning, warn] = useState('')
@@ -106,6 +106,11 @@ function Player({ p, start }) {
           <Bookmark fill={p.saved ? 'currentColor' : 'none'} size={16} />
           {p.saved ? 'Saved' : 'Save'}
         </button>
+        {p.author !== 'You' && !p.library && !p.archived && (
+          <button className="button small" onClick={() => go('comments/' + p.id)}>
+            Comments
+          </button>
+        )}
         <PostMenu post={p} />
       </div>
       {p.summary && <p>{p.summary}</p>}

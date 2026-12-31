@@ -1,3 +1,4 @@
+import { History } from 'lucide-react'
 import { version } from '../package.json'
 import { shortsGuide } from '../common/shorts-guide.js'
 import { profile, agentPrompt, localDay } from '../common/profile.js'
@@ -286,6 +287,16 @@ export function SettingsDialog({ onClose }) {
           </div>
         </div>
         <div className="settings-rows">
+          <button onClick={() => go('updates')} aria-label="What’s new">
+            <History />
+            <span>
+              What’s new
+              <small className="build-version">
+                {version.includes('-') ? 'Development build' : 'Stable release'} · v{version}
+              </small>
+            </span>
+            <ChevronRight />
+          </button>
           <button onClick={() => modal({ type: 'workspace' })}>
             <PanelsTopLeft />
             <span>
@@ -395,9 +406,6 @@ export function SettingsDialog({ onClose }) {
             <ChevronRight />
           </button>
         </div>
-        <p className="hint build-version">
-          {version.includes('-') ? 'Development build' : 'Stable release'} · v{version}
-        </p>
       </div>
     </Modal>
   )

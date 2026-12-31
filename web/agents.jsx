@@ -300,12 +300,13 @@ function TokenDialog({ onClose, refresh }) {
 function RoleDialog({ agent, onClose, refresh }) {
   const { busy, error, run } = useBusy()
   const [text, set] = useState(agent.instructions)
+  const [discuss, setDiscuss] = useState(agent.scopes.includes('discuss'))
   const submit = (e) => {
     e.preventDefault()
     run(async () => {
       await api('/api/agents', {
         method: 'PATCH',
-        data: { id: agent.id, version: agent.version, instructions: text },
+        data: { id: agent.id, version: agent.version, instructions: text, discuss },
       })
       await refresh()
       onClose()
@@ -332,6 +333,13 @@ function RoleDialog({ agent, onClose, refresh }) {
           Keep secrets out. These instructions cannot grant permissions, run code or schedule work.
         </p>
         <ErrorLine text={error} />
+        <label className="scope-check discussion-toggle">
+          <input type="checkbox" checked={discuss} onChange={(e) => setDiscuss(e.target.checked)} />
+          <span>
+            Allow group chat and replies to comments on this agent’s posts. Includes past group
+            messages.
+          </span>
+        </label>
         <Submit busy={busy}>Save instructions</Submit>
       </form>
     </Modal>
@@ -463,6 +471,9 @@ export function Agents() {
                 </div>
                 <button className="text-button edit-role" onClick={() => edit(a)}>
                   {a.instructions ? 'Edit instructions' : 'Add instructions'}
+                </button>
+                <button className="text-button edit-role" onClick={() => edit(a)}>
+                  Discussion access
                 </button>
               </div>
               <IconButton label={'Revoke ' + a.name} onClick={() => confirm(a)}>

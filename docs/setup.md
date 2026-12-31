@@ -204,6 +204,7 @@ Use `--instructions-stdin` with `connect` to supply optional plain text directio
 
 | Role | Permissions |
 | --- | --- |
+| `collaborator` | Read, publish, join the group and [reply to comments](discussions.md) on its own posts |
 | `reader` | Read the workspace |
 | `briefing` | Create posts and briefings |
 | `projects` | Read the workspace, update projects and answer shared questions |

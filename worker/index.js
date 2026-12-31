@@ -1,3 +1,4 @@
+import buildMetadata from '../package.json' with { type: 'json' }
 import { listPanels, managePanel } from './panels.js'
 import { readWork, organizeWork, requestWork } from './work.js'
 import { alerts } from './alerts.js'
@@ -30,8 +31,10 @@ import { assistantInfo } from './generation.js'
 import { readUsage, recordUsage, removeUsage } from './usage.js'
 import { watchRoute } from './watch.js'
 import { readWidgets, saveWidget } from './widgets.js'
+import { ownerDiscussion, counts as discussionCounts } from './discussions.js'
 import { files } from 'orbit:bundle'
 
+const appVersion = buildMetadata.version
 const headers = {
   'cache-control': 'private, no-store',
   'x-content-type-options': 'nosniff',
@@ -148,6 +151,13 @@ async function route(req, env) {
   const apiPath = path.match(/^\/api\/posts\/([a-zA-Z0-9_-]+)$/)
   const assetPath = path.match(/^\/api\/posts\/([a-zA-Z0-9_-]+)\/assets\/(video|cover|file)$/)
   const history = path.match(/^\/api\/posts\/([a-zA-Z0-9_-]+)\/versions$/)
+  if (path === '/api/discussions') {
+    requireValue(user && method === 'POST', 'Owner only', 403)
+    const request = await body(req)
+    const response = await ownerDiscussion(db, request)
+    if (response.created || response.changed) await notifyChange(db)
+    return json(response)
+  }
   if (path === '/api/alerts') {
     requireValue(method === 'POST', 'Owner only', 403)
     return json(await alerts(db, env.BUCKET, await body(req)))
@@ -204,7 +214,7 @@ async function route(req, env) {
   }
   const change = async () =>
     (await db.prepare("SELECT value FROM orbit_meta WHERE key='plugin-change'").first())?.value || ''
-  if (path === '/api/changes' && method === 'GET') return json({ revision: await change() })
+  if (path === '/api/changes' && method === 'GET') return json({ revision: await change(), appVersion })
   if (path === '/api/start' && method === 'POST') {
     await body(req)
     const revision = await change()
@@ -220,6 +230,8 @@ async function route(req, env) {
     ])
     return json({
       ...batch,
+      appVersion,
+      discussionCounts: await discussionCounts(db),
       storage: await storageSummary(db),
       projects: projectList,
       work,
@@ -237,7 +249,11 @@ async function route(req, env) {
     })
   }
   const widget = path.match(/^\/api\/widgets\/(\w+)$/)
-  if (widget && method === 'PUT') return json(await saveWidget(db, widget[1], await body(req)))
+  if (widget && method === 'PUT') {
+    const saved = await saveWidget(db, widget[1], await body(req))
+    if (widget[1] === 'jobSteps') await notifyChange(db)
+    return json(saved)
+  }
   if (path === '/api/work' && method === 'POST') {
     const a = await body(req)
     let status = {}

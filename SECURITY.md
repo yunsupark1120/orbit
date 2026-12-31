@@ -40,6 +40,8 @@ The initial settings file is for preferences only. It cannot enable a paid provi
 
 **Agent access** uses an individual bearer token or an OAuth authorization code with S256 PKCE and explicit consent. Manual tokens last until revoked. OAuth access tokens last one hour. A successful refresh replaces both tokens and renews the 30-day refresh window. The server stores token digests, limits tool discovery and checks permissions again at execution. Revocation blocks new requests. It cannot undo prior writes, remove copies held by a client or cancel work already in progress.
 
+The [discussion permission](docs/discussions.md) grants access to group history, including past messages addressed to individual members, and to comments and source excerpts from that connection’s own posts. A recipient selects who should answer. Use a separate connection for each agent.
+
 Publishing, reading, editing and file access are distinct. Reading can expose a large part of a workspace. The questions permission lets a client read shared question context using a question ID. The projects permission can update work records. The organize permission can change personal marks and the layout. Review [the permission guide](docs/agents.md) before granting access. A reporting connection can publish unverified numbers, so check its source and timestamp.
 
 **Outbound services** are optional. A linked repository can send queries to GitHub. With direct replies enabled, a confirmed question and relevant context can go to the configured model provider. Web Push contacts the subscribing device’s push service. Previews can appear on a lock screen if enabled. External links open third-party sites. The dashboard and its fonts are served locally.

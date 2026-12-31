@@ -1,3 +1,5 @@
+import { JobPost } from './jobs.jsx'
+import { isJobPost } from '../common/jobs.js'
 import { profile } from '../common/profile.js'
 import React, { useEffect, useState, useRef } from 'react'
 import { UnreadList } from './inbox.jsx'
@@ -90,6 +92,10 @@ export function PostMenu({ post: p }) {
               {p.pinnedAt ? 'Unpin post' : 'Pin post'}
             </button>
           )}
+          <button onClick={choice(() => modal({ type: 'reflect', post: p }))}>
+            <NotebookPen />
+            {p.memo ? 'Edit reflection' : 'Add a reflection'}
+          </button>
           <button onClick={choice(() => modal({ type: 'postTask', post: p }))}>
             <ListPlus />
             Add task
@@ -208,7 +214,7 @@ export function PostHead({ post: p }) {
   )
 }
 export function PostActions({ post: p, dots, compact = false, slide = 0 }) {
-  const { mark, modal, projects } = useOrbit()
+  const { mark, modal, projects, go } = useOrbit()
   const linked = projects.some((proj) => !proj.archived && proj.links.includes(p.id))
   return (
     <div className={classes('post-actions', compact && 'compact')}>
@@ -220,13 +226,19 @@ export function PostActions({ post: p, dots, compact = false, slide = 0 }) {
       >
         <Heart fill={p.liked ? 'currentColor' : 'none'} />
       </IconButton>
-      <IconButton
-        label={p.memo ? 'Edit reflection' : 'Add a reflection'}
-        className={p.memo ? 'marked' : ''}
-        onClick={() => modal({ type: 'reflect', post: p })}
-      >
-        <MessageCircle fill={p.memo ? 'currentColor' : 'none'} />
-      </IconButton>
+      {p.library || p.archived || p.author === 'You' ? (
+        <IconButton
+          label={p.memo ? 'Edit reflection' : 'Add a reflection'}
+          className={p.memo ? 'marked' : ''}
+          onClick={() => modal({ type: 'reflect', post: p })}
+        >
+          <NotebookPen />
+        </IconButton>
+      ) : (
+        <IconButton label="Comments" onClick={() => go('comments/' + p.id)}>
+          <MessageCircle />
+        </IconButton>
+      )}
       <IconButton
         label="Add to project"
         onClick={() => modal({ type: 'link', post: p })}
@@ -371,6 +383,19 @@ export function Post({ post: p }) {
         ))}
       </div>
     ) : null
+  if (isJobPost(p))
+    return (
+      <article className="post job-post">
+        <PostHead post={p} />
+        <JobPost post={p} />
+        <PostActions post={p} />
+        {p.memo && (
+          <button className="reflection-link" onClick={() => modal({ type: 'reflect', post: p })}>
+            Your reflection
+          </button>
+        )}
+      </article>
+    )
   return (
     <article className="post">
       <PostHead post={p} />
@@ -535,7 +560,7 @@ export function Feed({ posts, modules }) {
   const [show, setShow] = useState(false),
     [kind, setKind] = useState('all'),
     [unread, setUnread] = useState(false)
-  useEffect(() => {
+  React.useLayoutEffect(() => {
     setKind('all')
     setUnread(false)
     setShow(false)
@@ -754,7 +779,7 @@ export function Saved() {
             {
               saved: 'Tap the bookmark on any post to keep it here.',
               liked: 'Posts you like will appear here.',
-              memo: 'Tap the speech bubble on any post to add a private reflection.',
+              memo: 'Choose Add a reflection in a post’s options to keep a private note.',
               archived: 'Archive a post from its options menu to move it here.',
             }[section]
           }

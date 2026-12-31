@@ -1,3 +1,4 @@
+import { JobShortcut } from './jobs.jsx'
 import { ProjectCard, ProjectTools, ProjectWork, ProjectSources } from './work.jsx'
 import { sortWork } from '../common/work.js'
 import React, { useState } from 'react'
@@ -46,6 +47,7 @@ export function Projects() {
           New project
         </button>
       </SectionHead>
+      <JobShortcut />
       <Tabs
         items={[
           ['current', 'Active'],

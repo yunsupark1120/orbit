@@ -1,4 +1,12 @@
+import { instructions as jobInstructions, isJobPost } from '../common/jobs.js'
 import metadata from '../package.json' with { type: 'json' }
+import {
+  discussionTools,
+  discussionCall,
+  discussionRule,
+  discussionGuide,
+  inboxNotice,
+} from './discussions.js'
 import { announce } from './alerts.js'
 import { shortNotice } from '../common/shorts-guide.js'
 import { formatGuide, INTRO, SITE } from './guide.js'
@@ -100,6 +108,7 @@ export const postingSchema = shape(
   ['kind', 'title'],
 )
 export const tools = [
+  ...discussionTools,
   ...extraTools(postingSchema),
   ...actions,
   {
@@ -215,6 +224,11 @@ export async function guide(db, principal) {
   const scopes = permitted(principal)
   return {
     ...formatGuide(),
+    version: metadata.version,
+    jobTracker: jobInstructions,
+    ...(principal.kind === 'agent' && scopes.includes('discuss')
+      ? { discussions: await discussionGuide(db, principal) }
+      : {}),
     connectionInstructions: principal.instructions || '',
     author: principal.name,
     permissions: scopes,
@@ -251,7 +265,7 @@ export async function mcp(db, principal, r, resources) {
         supportedVersions: ['2026-07-28'],
         capabilities: { tools: {} },
         serverInfo: info,
-        instructions: INTRO,
+        instructions: permitted(principal).includes('discuss') ? INTRO + ' ' + discussionRule : INTRO,
       },
       id,
     )
@@ -265,7 +279,7 @@ export async function mcp(db, principal, r, resources) {
           : '2025-06-18',
         capabilities: { tools: {} },
         serverInfo: info,
-        instructions: INTRO,
+        instructions: permitted(principal).includes('discuss') ? INTRO + ' ' + discussionRule : INTRO,
       },
       id,
     )
@@ -295,6 +309,11 @@ export async function mcp(db, principal, r, resources) {
       need('files')
     let value
     switch (params?.name) {
+      case 'read_orbit_inbox':
+      case 'reply_to_orbit_comment':
+      case 'send_orbit_message':
+        value = await discussionCall(db, principal, params.name, args)
+        break
       case 'read_orbit_question':
         value = await readQuestion(db, args.questionId)
         break
@@ -320,8 +339,12 @@ export async function mcp(db, principal, r, resources) {
         )
         const readback = await postById(db, post.id, false)
         value = {
+          ...(scopes.includes('discuss') ? await inboxNotice(db, principal) : {}),
           id: readback.id,
           url: readback.url,
+          ...(isJobPost(readback)
+            ? { trackerUrl: readback.url.split('#')[0] + '#jobs/' + readback.id }
+            : {}),
           title: readback.title,
           kind: readback.kind,
           created,

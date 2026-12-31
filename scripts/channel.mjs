@@ -1,5 +1,6 @@
 // Read-only release preflight. The destination is explicit when checking a
 // promotion from another branch or verifying an extracted release archive.
+import { checkVersions } from './verify-version.mjs'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -39,6 +40,7 @@ export function channelInfo({ target, version, lock, changelog }) {
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   await command('channel', () => {
     expect(process.argv.length <= 3, 'ARGUMENTS', 'Specify at most one destination.')
+    checkVersions()
     const branch = existsSync(join(root, '.git'))
       ? child('git', ['symbolic-ref', '--quiet', '--short', 'HEAD']).stdout?.trim()
       : undefined

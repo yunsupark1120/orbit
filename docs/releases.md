@@ -11,6 +11,10 @@ For a dashboard you rely on, install the [latest release](https://github.com/yun
 
 A development version can change between commits. Record the commit as well as the version in bug reports. Installing a release never requires joining the development branch.
 
+## See what changed
+
+Open **Settings → What’s new** to check the running version, development or stable channel and dated notes. Times use the device’s time zone and refer to the build entry. An instance may install that version later. Home highlights a new version once per browser. Dismissing the notice leaves the full history in Settings.
+
 ## Try an upcoming change
 
 Leave your regular installation running. Use a fresh checkout with its own directory and port. This example uses a Unix shell, Git and Node.js 24.13 or later.
@@ -44,6 +48,15 @@ Use the [contribution checks](../CONTRIBUTING.md#plan-and-verify-a-contribution)
 2. Before pushing maintained changes, try the affected workflow in an authorized private Orbit. Test writes with synthetic data in isolation. On a live personal instance use read-only checks, such as opening a form and cancelling it. Check narrow screens, keyboard use, a failed request and a retry. If private verification is unavailable, keep the change local and record the gap.
 3. Record the tested commit, actions, outcomes and remaining risks. Keep private addresses, screenshots, logs, tokens, account details and the private deployment source out of GitHub. If the tested behavior changes, repeat the checks. A green test suite alone cannot confirm that a hosted workflow works.
 4. Review the exact commits, staged files and destination. A development push updates `develop` only. It creates no release.
+
+## Prepare an update history entry
+
+Give each new published development build the next `-dev.N` number. Use a new patch number for a stable bug fix, a minor version for compatible features and a major version for incompatible changes. Never move a released tag.
+
+1. Update the package and lockfile together. For example, use `npm version 0.4.0-dev.2 --no-git-tag-version` for the next preview after `0.4.0-dev.1`.
+2. Prepend an entry to [common/releases.json](../common/releases.json) with the same `version`, UTC `date` including seconds, a short `title` and a list of user-facing `changes`. Describe where to find the feature and any action the owner needs to take. Keep earlier entries. To point users to a feature, add a `link` with a short `label` and an internal `route` such as `messages`.
+3. Update [CHANGELOG.md](../CHANGELOG.md) with upgrade details. Use the Unreleased section during development. For stable releases, summarize the preview changes under the exact stable version and add its own history entry.
+4. Run the channel check and build. They reject mismatched versions, malformed timestamps and duplicate or out-of-order entries. Confirm the latest entry on Home and in Settings.
 
 ## Check a destination
 

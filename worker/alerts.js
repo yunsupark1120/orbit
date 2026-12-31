@@ -1,3 +1,4 @@
+import { isJobPost } from '../common/jobs.js'
 import { categories, defaults, silent } from '../common/alerts.js'
 import { requireValue } from './model.js'
 import { broadcast, device } from './push.js'
@@ -63,8 +64,19 @@ export async function announce(db, bucket, name, result, args = {}) {
         'post:' + result.id,
         result.kind,
         result.title,
-        'post/' + result.id,
+        (isJobPost(result) ? 'jobs/' : 'post/') + result.id,
         args.summary || args.body || args.cards?.[0]?.text || args.topic,
+      )
+    } else if (['reply_to_orbit_comment', 'send_orbit_message'].includes(name) && result.created) {
+      const comment = !!result.postId
+      inserted = await add(
+        db,
+        s,
+        'discussion:' + result.id,
+        comment ? 'comment' : 'group',
+        clip(result.name + (comment ? ' replied to your comment' : ' in group chat'), 90),
+        result.target,
+        args.text,
       )
     } else if (name === 'record_orbit_handoff' && result.created) {
       const h = result.handoff

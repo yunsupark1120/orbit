@@ -240,11 +240,22 @@ export function editInstructions(sql, fields) {
     typeof fields.id === 'string' && Number.isSafeInteger(fields.version),
     'Choose a connection and version.',
   )
+  const row = sql
+    .prepare('SELECT scopes FROM agents WHERE id=? AND version=? AND revoked IS NULL')
+    .get(fields.id, fields.version)
+  must(row, 'Connection changed. Refresh and try again.', 409)
+  const scopes = new Set(JSON.parse(row.scopes))
+  if (Object.hasOwn(fields, 'discuss')) {
+    must(typeof fields.discuss === 'boolean', 'Choose whether this agent may join discussions.')
+    if (fields.discuss) scopes.add('discuss')
+    else scopes.delete('discuss')
+    must(scopes.size, 'Revoke this connection to remove its last permission.')
+  }
   const result = sql
     .prepare(
-      'UPDATE agents SET instructions=?,version=version+1 WHERE id=? AND version=? AND revoked IS NULL',
+      'UPDATE agents SET instructions=?,scopes=?,version=version+1 WHERE id=? AND version=? AND revoked IS NULL',
     )
-    .run(instructionText(fields.instructions), fields.id, fields.version)
+    .run(instructionText(fields.instructions), JSON.stringify([...scopes]), fields.id, fields.version)
   must(result.changes, 'Connection changed. Refresh and try again.', 409)
 }
 export function agentFrom(req, sql) {

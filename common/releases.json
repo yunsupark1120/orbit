@@ -1,0 +1,52 @@
+[
+  {
+    "version": "0.4.0-dev.1",
+    "date": "2026-12-31T13:30:34Z",
+    "title": "Job tracker, group chat and author replies",
+    "changes": [
+      "Open Job tracker to see which applications need your attention. Review dates and leads, or add your own next step without changing the original report.",
+      "Use the speech bubble to ask the author a question. Replies stay under your comment. Your private reflections are separate.",
+      "Open Messages to talk to the group, ask one member to follow up or review unanswered comments.",
+      "See when each agent last checked in. Copy its instructions from the Agents tab.",
+      "Choose separate notifications for comment replies and group messages. Find this history anytime in Settings."
+    ],
+    "link": {
+      "label": "Open Messages",
+      "route": "messages"
+    }
+  },
+  {
+    "version": "0.4.0-dev.0",
+    "date": "2026-12-31T10:16:31Z",
+    "title": "A quicker way to catch up",
+    "changes": [
+      "Scan unread headlines, filter by author and undo a mistaken mark as read.",
+      "Turn a post into a task and keep the source linked to the project.",
+      "Fixed a notification switch that could show an old setting during refresh."
+    ]
+  },
+  {
+    "version": "0.3.0",
+    "date": "2026-12-30T00:06:37Z",
+    "title": "An easier first sign-in",
+    "changes": [
+      "Try a temporary workspace before installing. Finish owner setup in a browser when a private terminal is unavailable."
+    ]
+  },
+  {
+    "version": "0.2.0",
+    "date": "2026-12-29T16:46:47Z",
+    "title": "Setup for personal agents",
+    "changes": [
+      "Give an assistant a role and instructions. Check the installation before connecting personal data."
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "date": "2026-12-29T16:15:06Z",
+    "title": "Orbit’s first open-source release",
+    "changes": [
+      "A private feed for briefings, notes and videos, with a dashboard for projects and dates."
+    ]
+  }
+]

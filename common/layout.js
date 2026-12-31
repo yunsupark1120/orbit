@@ -7,6 +7,7 @@ export const MODULES = {
   usage: 'Usage',
   projects: 'Projects',
   work: 'Project updates',
+  jobs: 'Job tracker',
   github: 'GitHub mentions',
   materials: 'Recent materials',
   threads: 'Conversations',
@@ -61,6 +62,7 @@ export function selectedLayout(surface, items) {
 }
 
 export const defaultWidgets = {
+  jobSteps: { value: [], version: 0 },
   layout: { value: defaultLayout, version: 0 },
   scratch: { value: '', version: 0 },
   checklist: { value: [], version: 0 },

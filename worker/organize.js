@@ -325,6 +325,13 @@ export async function removeCountdown(db, { id, version }) {
 }
 
 export async function readUtilities(db, { area }) {
+  requireValue(
+    ['scratch', 'checklist', 'timer', 'playback', 'hiddenDates', 'suggestions', 'topics'].includes(
+      area,
+    ),
+    'Choose a supported utility.',
+    403,
+  )
   if (area === 'topics') {
     const settings = await readSettings(db)
     const seen = (
@@ -357,6 +364,11 @@ export async function readUtilities(db, { area }) {
   return { area, ...widget, ...(area === 'timer' && { current: timerView(widget.value) }) }
 }
 export async function editUtility(db, args) {
+  requireValue(
+    ['scratch', 'checklist', 'timer', 'playback', 'hiddenDates'].includes(args.area),
+    'Choose a supported utility.',
+    403,
+  )
   const { area, version, action } = args
   const current = (await readWidgets(db))[area]
   sameVersion(current, version)

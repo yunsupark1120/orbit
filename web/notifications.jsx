@@ -26,6 +26,8 @@ const icons = {
   short: Clapperboard,
   video: PlaySquare,
   reply: MessageCircle,
+  comment: MessageCircle,
+  group: MessageCircle,
   project: Folder,
   dates: CalendarDays,
   usage: Gauge,
@@ -384,7 +386,9 @@ function Preferences({ settings: s, sync }) {
       </section>
       <section className="al-panel">
         <h2>Activity & reminders</h2>
-        {['reply', 'project', 'usage', 'storage', 'dates'].map((k) => toggle(k, categories[k]))}
+        {['reply', 'comment', 'group', 'project', 'usage', 'storage', 'dates'].map((k) =>
+          toggle(k, categories[k]),
+        )}
         {s.dates && (
           <label className="al-option">
             Remind me

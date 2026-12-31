@@ -31,10 +31,22 @@ const areas = [
     'docs/customize.md',
   ],
   [
+    'jobs',
+    /^(common\/(jobs|layout)|worker\/(widgets|organize)|web\/(jobs|widgets)|tests\/job)/,
+    ['jobs', 'workspace', 'notifications'],
+    'docs/jobs.md',
+  ],
+  [
     'projects',
     /^(worker\/(github|work|dates)|web\/(work|projects|dates)|common\/work\.js|tests\/github)/,
     ['github', 'workspace'],
     'docs/customize.md',
+  ],
+  [
+    'discussions',
+    /^(worker\/(members|discussions)|web\/(messages|agents)|tests\/discussion|drizzle\/0005_discussions|common\/permissions|server\/auth)/,
+    ['discussions', 'access', 'notifications'],
+    'docs/discussions.md',
   ],
   [
     'questions',
@@ -57,7 +69,7 @@ const areas = [
   ['storage', /^(drizzle\/|scripts\/local)/, ['http', 'setup', 'media'], 'docs/hosting.md'],
   [
     'packaging',
-    /^(Dockerfile|compose\.yaml|\.dockerignore|package(-lock)?\.json|tests\/channel|scripts\/(validate-artifact|build|release-scan|channel))/,
+    /^(Dockerfile|compose\.yaml|\.dockerignore|package(-lock)?\.json|tests\/channel|common\/releases|web\/updates|scripts\/(validate-artifact|build|release-scan|channel|verify-version))/,
     ['distribution', 'setup', 'channel'],
     'docs/hosting.md',
   ],
@@ -83,7 +95,7 @@ export function planFor(paths, all = false, requested) {
     all ||
     (!!requested && !['docs', 'contributing'].includes(requested)) ||
     paths.some((path) =>
-      /^(common\/|web\/|public\/|server\/|worker\/|drizzle\/|scripts\/(orbit|stdio|build)|tests\/(browser|first-run)|package(-lock)?\.json)/.test(
+      /^(common\/|web\/|public\/|server\/|worker\/|drizzle\/|scripts\/(orbit|stdio|build)|tests\/(browser|first-run|discussion-browser|job-report|jobs-browser)|package(-lock)?\.json)/.test(
         path,
       ),
     )

@@ -1,3 +1,8 @@
+import { Jobs } from './jobs.jsx'
+import { isJobPost } from '../common/jobs.js'
+import { Messages, MessageLink } from './messages.jsx'
+import { Updates } from './updates.jsx'
+import { version } from '../package.json'
 import { PostTaskDialog } from './inbox.jsx'
 import { WorkProvider } from './work.jsx'
 import React, { useState, useEffect, useCallback, useRef } from 'react'
@@ -128,6 +133,7 @@ function Nav({ mobile }) {
             </a>
           )
         })}
+      {!mobile && <MessageLink />}
     </nav>
   )
 }
@@ -213,6 +219,7 @@ function MobileHead() {
     <header className="mobile-head">
       <Brand compact />
       <div>
+        <MessageLink mobile />
         <NotificationBell />
         <IconButton label="Search" onClick={() => modal({ type: 'search' })}>
           <Search size={22} />
@@ -260,6 +267,10 @@ function Screens() {
   const available = posts.filter((p) => !p.archived)
   if (['dashboard', 'install', 'customize'].includes(page)) return <Dashboard />
   if (page === 'notifications') return <NotificationPage settings={param === 'settings'} />
+  if (page === 'messages') return <Messages />
+  if (page === 'comments') return <Messages postId={param} />
+  if (page === 'updates') return <Updates />
+  if (page === 'jobs') return <Jobs />
   if (page === 'storage') return <Storage />
   if (page === 'usage' || (page === 'guide' && param === 'usage')) return <UsagePage />
   if (page === 'library' || page === 'capture') return <Library />
@@ -376,6 +387,7 @@ function Dialogs({ active }) {
   )
 }
 function App() {
+  const discussionDrafts = useRef(new Map())
   const [incoming] = useState(() => receiveShare(window))
   const pendingDraft = useRef(incoming)
   const [now, tick] = useState(() => localClock())
@@ -408,6 +420,10 @@ function App() {
     [error, setError] = useState(''),
     [active, modal] = useState(null),
     [toast, note] = useState(null)
+  const setDiscussionCounts = useCallback(
+    (discussionCounts) => set((current) => (current ? { ...current, discussionCounts } : current)),
+    [],
+  )
   const state = useRef({ pending: 0, seq: 0, writes: 0 }),
     msg = useRef(null),
     refreshed = useRef(0)
@@ -481,7 +497,11 @@ function App() {
       if (document.hidden || state.current.pending) return
       try {
         const next = await api('/api/changes')
-        if (live && next.revision !== data.revision) await load(true)
+        if (
+          live &&
+          (next.revision !== data.revision || (next.appVersion && next.appVersion !== data.appVersion))
+        )
+          await load(true)
       } catch {}
     }
     const interval = setInterval(check, 12000)
@@ -489,7 +509,7 @@ function App() {
       live = false
       clearInterval(interval)
     }
-  }, [data?.revision, active, draft, load])
+  }, [data?.revision, data?.appVersion, active, draft, load])
   useEffect(() => {
     const onShow = () => {
       if (!refreshed.current) return
@@ -531,7 +551,8 @@ function App() {
       if (to === 'feed') load(true)
     } else location.hash = to
   }
-  useEffect(() => {
+  // Clear the previous screen's modal before the next screen becomes interactive.
+  React.useLayoutEffect(() => {
     if (pendingDraft.current || page === 'capture') {
       modal({ type: 'material', incoming: pendingDraft.current || { blank: true } })
       pendingDraft.current = null
@@ -553,6 +574,15 @@ function App() {
         dashboard: 'Dashboard',
         library: 'Library',
         capture: 'Save to library',
+        messages:
+          param === 'comments'
+            ? 'Comment inbox'
+            : param === 'agents'
+              ? 'Discussion agents'
+              : 'Group chat',
+        comments: 'Comments',
+        updates: 'What’s new',
+        jobs: 'Job tracker',
         dates: 'D-day',
         conversations: 'Conversations',
         ask: 'Ask',
@@ -725,12 +755,17 @@ function App() {
   )
   const openPost = useCallback(
     (p, text = false) => {
+      if (!text && isJobPost(p)) {
+        location.hash = 'jobs/' + p.id
+        closeModal()
+        return
+      }
       if (p.kind === 'video' && !p.removedAt && !text) return go('watch/' + p.id)
       if (p.kind === 'short' && !text) return watch(p)
       modal({ type: 'reader', post: p })
       if (!p.viewed) mark(p.id, { viewed: true })
     },
-    [mark, watch],
+    [mark, watch, closeModal],
   )
   const entryShown = useRef('')
   useEffect(() => {
@@ -776,6 +811,8 @@ function App() {
   )
   const context = {
     ...data,
+    discussionDrafts,
+    setDiscussionCounts,
     draft,
     setDraft,
     now,
@@ -800,6 +837,7 @@ function App() {
     openPost,
   }
   const wide =
+    ['messages', 'comments', 'updates', 'jobs'].includes(page) ||
     ['watch', 'dashboard', 'install', 'usage', 'agents', 'customize'].includes(page) ||
     (page === 'guide' && param === 'usage')
   return (
@@ -821,6 +859,11 @@ function App() {
               <Sidebar />
               <MobileHead />
               <main id="main" tabIndex="-1">
+                {page === 'dashboard' && data.appVersion && data.appVersion !== version && (
+                  <button className="button small" onClick={() => location.reload()}>
+                    Reload for v{data.appVersion}
+                  </button>
+                )}
                 {data.olderError && (
                   <button className="button small" onClick={() => load(true)}>
                     Retry older posts

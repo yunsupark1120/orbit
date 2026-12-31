@@ -1,5 +1,7 @@
 import { localClock } from './profile.js'
 export const categories = {
+  comment: 'Comment replies',
+  group: 'Group chat messages',
   briefing: 'Daily briefings',
   note: 'Notes & carousels',
   short: 'Shorts',

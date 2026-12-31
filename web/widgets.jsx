@@ -1,3 +1,4 @@
+import { BriefcaseBusiness } from 'lucide-react'
 import { githubItemURL, itemName, itemState, itemKey, attention } from '../common/work.js'
 import React, { useState, useEffect, useRef } from 'react'
 import {
@@ -34,6 +35,7 @@ import { MaterialRow } from './library.jsx'
 import { sharedMaterial } from './receive.js'
 
 const moduleIcons = {
+  jobs: BriefcaseBusiness,
   panels: PanelsTopLeft,
   brief: Sunrise,
   days: CalendarDays,
@@ -51,6 +53,7 @@ const moduleIcons = {
   links: PanelsTopLeft,
 }
 const hints = {
+  jobs: 'Applications, next steps and follow-up dates',
   panels: 'Latest reports from your connections',
   brief: 'The most recent agent briefing',
   days: 'Deadlines, events and dates from posts',

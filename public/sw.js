@@ -97,7 +97,9 @@ self.addEventListener('push', (event) => {
   const valid = typeof item?.title === 'string' && item.title && typeof item.body === 'string'
   const target =
     valid &&
-    /^(?:(?:post|ask|project)\/[a-zA-Z0-9_-]+|dates|usage|storage|conversations)$/.test(item.target)
+    /^(?:(?:post|ask|project|comments|jobs)\/[a-zA-Z0-9_-]+|dates|usage|storage|conversations|messages)$/.test(
+      item.target,
+    )
       ? item.target
       : 'notifications'
   event.waitUntil(

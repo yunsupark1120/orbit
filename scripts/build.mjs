@@ -1,3 +1,4 @@
+import { checkVersions } from './verify-version.mjs'
 import { build } from 'esbuild'
 import { readFile, writeFile, mkdir, readdir, cp } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
@@ -7,6 +8,7 @@ import { gzipSync } from 'node:zlib'
 
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex').slice(0, 12)
 export async function buildOrbit({ dev = false } = {}) {
+  checkVersions()
   const files = {}
   const add = (name, type, buf) => {
     // Preserve UTF-8 assets verbatim so the hosted bundle can compress the
