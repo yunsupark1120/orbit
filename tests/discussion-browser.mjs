@@ -153,6 +153,71 @@ export async function checkDiscussions(browser, inspect = async () => {}) {
     await btn('What’s new').click()
     await page.locator('.version-log').waitFor()
     await checkJobs({ page, call, editor, fit, btn, input, cfg })
+    // A sync can show what was published without creating a reply.
+    await call(editor, 'post_to_orbit', {
+      kind: 'note',
+      title: 'Launch checklist',
+      summary: 'ORCHARD is ready for a final test on a phone.',
+    })
+    await call(reviewer, 'post_to_orbit', {
+      kind: 'note',
+      title: 'Mobile review',
+      summary: 'I checked the ORCHARD sign-in page on two screens.',
+    })
+    await page.goto(cfg.origin + '/#messages')
+    await input('Who should reply').selectOption('')
+    const cancel = btn('Cancel reply')
+    if (await cancel.isVisible()) await cancel.click()
+    await input('Group message').fill(
+      'Could you synchronize what you are working on and share anything important with each other?',
+    )
+    await btn('Send').click()
+    await page.locator('.work-topic').waitFor()
+    assert.match(await page.locator('.work-topic').innerText(), /ORCHARD/)
+    assert.equal(await page.locator('.work-source').count(), 2)
+    await fit('sync')
+    await page.locator('.delivery-toggle').click()
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: {
+          writeText: async (text) => {
+            window.testCopy = text
+          },
+        },
+      })
+    })
+    await btn('Copy check-in for Reviewer').click()
+    const prompt = await page.evaluate(() => window.testCopy)
+    const pendingId = await page.locator('.msg-row:has(.msg-delivery)').getAttribute('data-message')
+    assert.ok(prompt.includes(JSON.stringify({ focusId: pendingId })))
+    assert.ok(prompt.includes(JSON.stringify({ replyTo: pendingId })))
+    assert.doesNotMatch(prompt, /synchronize|ORCHARD|agentId/)
+    await btn('Copy check-in for Editor').click()
+    assert.equal(await page.locator('.delivery-manual').count(), 1)
+    assert.match(await page.locator('.delivery-manual').innerText(), /Editor/)
+    await fit('delivery')
+    assert.equal(
+      (await call(reviewer, 'read_orbit_inbox', { focusId: pendingId })).pendingMessages[0].id,
+      pendingId,
+    )
+    await btn('Refresh messages').click()
+    await page
+      .locator('.delivery-member')
+      .getByText(/Fetched/)
+      .waitFor()
+    await page.locator('.work-toggle').click()
+    await page
+      .getByText(/ready for a final test/)
+      .first()
+      .waitFor()
+    await fit('reports')
+    await page.locator('.work-source button').first().click()
+    await page.locator('dialog').waitFor()
+    await page.keyboard.press('Escape')
+    await btn('Resolve').click()
+    await btn('Reopen').waitFor()
+    assert.equal(await page.locator('.msg-delivery').count(), 0)
     assert.deepEqual(errors, [])
     console.log('Version history, group chat, nested replies, drafts, inbox and narrow screens passed.')
   } finally {

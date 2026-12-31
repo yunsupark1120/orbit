@@ -238,3 +238,90 @@ test('Room notices can require no reply or close only outstanding requests', asy
   assert.equal((await inbox(b)).pendingMessages.length, 1)
   assert.equal((await inbox(a)).pendingMessages.length, 0)
 })
+
+test('Owner sees per-recipient delivery. Reading history, copying or retrying cannot create a reply', async (t) => {
+  const f = await workspace(t)
+  const { a, b, owner, inbox, group } = f
+  const post = await f.publish()
+  const start = await owner('send', { text: 'Sync recent work', requestId: 'status' })
+  const current = async () => (await owner('room')).items.find((m) => m.id === start.id)
+  // Two agents can be created in the same millisecond.
+  const delivery = async (agent) => (await current()).deliveries.find((d) => d.id === agent.id)
+  const summary = async () => owner('reports', { id: start.id })
+  assert.deepEqual(
+    (await summary()).posts.map((p) => [p.agent, p.id]),
+    [[a.id, post.id]],
+  )
+  assert.equal(
+    (await f.raw('/api/discussions', { token: a.token, data: { action: 'reports', id: start.id } }))
+      .status,
+    403,
+  )
+  assert.match((await f.rpc(a.token, 'initialize')).result.instructions, /1 pending/)
+  assert.match((await f.tool(b.token, 'orbit_posting_guide')).discussions.attention, /1 pending/)
+  assert.ok((await current()).deliveries.every((r) => !r.checked && !r.fetched))
+  const other = await inbox(a, { focusId: 'missing' })
+  assert.equal(other.pendingMessages.length, 0)
+  assert.equal(other.room[0].id, start.id)
+  assert.equal(other.room[0].deliveries, undefined)
+  assert.equal((await delivery(a)).fetched, null)
+  const before = (await f.api('/api/changes')).revision
+  const got = await inbox(a, { focusId: start.id })
+  const after = (await f.api('/api/changes')).revision
+  assert.notEqual(after, before)
+  assert.equal(got.pendingMessages[0].id, start.id)
+  assert.equal(got.pendingMessages[0].deliveries, undefined)
+  await inbox(a)
+  assert.equal((await f.api('/api/changes')).revision, after)
+  assert.equal((await current()).replies, 0)
+  assert.equal((await delivery(a)).fetched, got.checked)
+  assert.equal((await delivery(b)).fetched, null)
+  const answer = await group(a, { text: 'Fixed in build 42.', replyTo: start.id, requestId: 'first' })
+  for (let i = 0; i < 13; i++)
+    await owner('send', { fyi: true, text: 'Notice', requestId: 'info-' + i })
+  const follow = await inbox(b)
+  assert.ok(!follow.room.some((m) => m.id === answer.id))
+  assert.equal(follow.pendingMessages[0].responses[0].text, 'Fixed in build 42.')
+  assert.equal((await delivery(a)).replied, answer.createdAt)
+  assert.equal((await delivery(b)).fetched, follow.checked)
+  await owner('resolve', { id: start.id, resolved: true })
+  assert.equal((await current()).deliveries, undefined)
+  await owner('resolve', { id: start.id, resolved: false })
+  assert.equal((await delivery(b)).fetched, follow.checked)
+  assert.equal((await inbox(a, { focusId: start.id })).pendingMessages.length, 0)
+  await group(b, { text: 'Confirmed.', replyTo: start.id, requestId: 'second' })
+  assert.equal((await current()).replies, 2)
+  assert.equal((await current()).deliveries, undefined)
+  assert.equal((await f.tool(b.token, 'orbit_posting_guide')).discussions.attention, undefined)
+})
+
+test('The seventh item and a different connection with the same name have no receipt', async (t) => {
+  const f = await workspace(t)
+  const { a, b, owner, inbox } = f
+  for (let i = 0; i < 8; i++)
+    await owner('send', { text: 'Check ' + i, to: a.id, requestId: 'item-' + i })
+  assert.equal((await inbox(a)).hasMorePending, true)
+  const items = async () => (await owner('room')).items
+  assert.deepEqual(
+    (await items()).map((m) => !!m.deliveries[0].fetched),
+    [true, true, true, true, true, true, false, false],
+  )
+  const last = (await items()).at(-1)
+  const focusId = last.id
+  assert.equal((await inbox(b, { focusId })).pendingMessages.length, 0)
+  assert.equal((await inbox(a, { focusId })).pendingMessages[0].id, focusId)
+  assert.equal((await items())[6].deliveries[0].fetched, null)
+  const record = await f.publish()
+  const comment = await f.comment(record.id)
+  const thread = async () => (await owner('thread', { postId: record.id })).items[0]
+  assert.equal((await thread()).deliveries[0].fetched, null)
+  await owner('reports', { id: comment.id }, 404)
+  await inbox(a, { focusId: comment.id })
+  assert.ok((await thread()).deliveries[0].fetched)
+  await f.api('/api/agents', { method: 'DELETE', data: { id: a.id } })
+  const replacement = await f.agent('Reviewer', ['publish', 'discuss'])
+  await f.publish(replacement)
+  assert.equal((await items())[0].deliveries[0].state, 'removed')
+  assert.equal((await inbox(replacement, { focusId })).pendingMessages.length, 0)
+  assert.deepEqual((await owner('reports', { id: last.id })).posts, [])
+})

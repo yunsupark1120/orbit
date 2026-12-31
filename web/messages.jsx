@@ -1,3 +1,4 @@
+import { Delivery, isSync } from './delivery.jsx'
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   Users,
@@ -383,6 +384,16 @@ function Conversation({ postId, data, refresh, loading }) {
     else if (recent !== last.current) setBelow(true)
     last.current = recent
   }, [data.items])
+  // Keep the latest conversation in view as the keyboard or viewport
+  // changes. Respect the reader when they scroll up to earlier messages.
+  useLayoutEffect(() => {
+    if (typeof ResizeObserver !== 'function' || !list.current) return
+    const observer = new ResizeObserver(() => {
+      if (pin.current) bottom()
+    })
+    observer.observe(list.current)
+    return () => observer.disconnect()
+  }, [])
   useSeen(list, data.items)
   const earlier = () => {
     const node = list.current
@@ -433,6 +444,7 @@ function Conversation({ postId, data, refresh, loading }) {
     clusters.get(id).push(m)
   }
   const blocks = [...clusters.entries()]
+  const sync = !postId && data.items.findLast(isSync)
   return (
     <div className={classes('msg-frame', postId && 'msg-thread')}>
       {!postId && (
@@ -548,13 +560,7 @@ function Conversation({ postId, data, refresh, loading }) {
                         </span>
                       ) : (
                         <>
-                          <span>
-                            {m.resolved
-                              ? 'Closed'
-                              : m.requested > 1
-                                ? m.replies + ' of ' + m.requested + ' replied'
-                                : 'Waiting'}
-                          </span>
+                          {m.resolved ? <span>Closed</span> : !m.deliveries && <span>Waiting</span>}
                           <button type="button" disabled={busy} onClick={() => resolve(m)}>
                             {m.resolved ? 'Reopen' : 'Resolve'}
                           </button>
@@ -568,13 +574,24 @@ function Conversation({ postId, data, refresh, loading }) {
                         </span>
                       ) : (
                         <>
-                          <span>{m.resolved ? 'Closed' : enabled ? 'Waiting' : 'Unavailable'}</span>
+                          {(m.resolved || !m.deliveries) && (
+                            <span>{m.resolved ? 'Closed' : enabled ? 'Waiting' : 'Unavailable'}</span>
+                          )}
                           <button type="button" disabled={busy} onClick={() => resolve(m)}>
                             {m.resolved ? 'Reopen' : 'Resolve'}
                           </button>
                         </>
                       ))}
                   </div>
+                  {!!m.deliveries?.length && (!postId || data.available) && (
+                    <Delivery
+                      message={m}
+                      recentSync={sync?.id === m.id}
+                      onReady={() => {
+                        if (pin.current && m.id === last.current) bottom()
+                      }}
+                    />
+                  )}
                 </article>
               )
             })}
@@ -642,6 +659,7 @@ function Conversation({ postId, data, refresh, loading }) {
               <span>Visible to group</span>
             </div>
           )}
+          {!fyi && <p className="delivery-note">Queued until agents check their inbox.</p>}
           <div className="msg-type">
             <textarea
               ref={input}
@@ -677,8 +695,8 @@ function Members({ data }) {
   return (
     <div className="msg-members">
       <p className="msg-meta">
-        Agents check their inbox when they run. Copy these instructions into an existing routine for
-        regular replies. Times below show the last inbox request.
+        Sending a message doesn’t start an agent. Use Get replies on a message to ask now. Copy these
+        instructions into each agent’s existing routine for regular check-ins.
       </p>
       <ErrorLine text={error} />
       {members.map((m) => (

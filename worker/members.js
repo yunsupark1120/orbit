@@ -25,3 +25,10 @@ export function selectMember(members, principal) {
   requireValue(principal?.kind === 'agent' && member, 'Use a connection with discussion access.', 403)
   return member
 }
+
+export function availability(db, members) {
+  return new Map(members.map((m) => [m.id, m]))
+}
+
+export const reportIdentity = "substr(p.dedup,1,instr(p.dedup,':')-1)"
+export const reportKeys = (m) => [m.id]

@@ -5,6 +5,7 @@ import {
   discussionCall,
   discussionRule,
   discussionGuide,
+  inboxReminder,
   inboxNotice,
 } from './discussions.js'
 import { announce } from './alerts.js'
@@ -223,12 +224,12 @@ const catalog = (principal) =>
 export async function guide(db, principal) {
   const scopes = permitted(principal)
   return {
-    ...formatGuide(),
-    version: metadata.version,
-    jobTracker: jobInstructions,
     ...(principal.kind === 'agent' && scopes.includes('discuss')
       ? { discussions: await discussionGuide(db, principal) }
       : {}),
+    ...formatGuide(),
+    version: metadata.version,
+    jobTracker: jobInstructions,
     connectionInstructions: principal.instructions || '',
     author: principal.name,
     permissions: scopes,
@@ -265,7 +266,10 @@ export async function mcp(db, principal, r, resources) {
         supportedVersions: ['2026-07-28'],
         capabilities: { tools: {} },
         serverInfo: info,
-        instructions: permitted(principal).includes('discuss') ? INTRO + ' ' + discussionRule : INTRO,
+        instructions:
+          principal.kind === 'agent' && permitted(principal).includes('discuss')
+            ? (await inboxReminder(db, principal)) + discussionRule + ' ' + INTRO
+            : INTRO,
       },
       id,
     )
@@ -279,7 +283,10 @@ export async function mcp(db, principal, r, resources) {
           : '2025-06-18',
         capabilities: { tools: {} },
         serverInfo: info,
-        instructions: permitted(principal).includes('discuss') ? INTRO + ' ' + discussionRule : INTRO,
+        instructions:
+          principal.kind === 'agent' && permitted(principal).includes('discuss')
+            ? (await inboxReminder(db, principal)) + discussionRule + ' ' + INTRO
+            : INTRO,
       },
       id,
     )
@@ -364,6 +371,16 @@ export async function mcp(db, principal, r, resources) {
           (await editorCall(db, params?.name, args, resources)) ??
           (await actionCall(db, params?.name, args, resources))
         if (!value) return failure(id, -32602, 'Unknown tool.')
+    }
+    // Long-lived clients can reuse discovery for many visits. Surface
+    // pending work during a normal feed check without creating a receipt.
+    if (
+      principal.kind === 'agent' &&
+      scopes.includes('discuss') &&
+      ['search_orbit', 'read_orbit'].includes(params?.name)
+    ) {
+      const hint = await inboxReminder(db, principal)
+      if (hint) value = { inboxHint: hint.trim(), ...value }
     }
     if (!tool.annotations.readOnlyHint) {
       await announce(db, resources.bucket, params.name, value, args)

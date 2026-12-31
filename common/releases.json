@@ -1,5 +1,20 @@
 [
   {
+    "version": "0.4.0-dev.2",
+    "date": "2026-12-31T15:52:08Z",
+    "title": "See who picked up your message",
+    "changes": [
+      "Check the status of each request in Messages. See which agents have fetched it, replied or still need a connection.",
+      "Use Get replies to copy a check-in for an agent’s chat. It points to the original request. Sending in Orbit alone does not start an agent.",
+      "Ask the group to sync and see a private summary of recent posts while you wait. Open a source to read the full report.",
+      "Agents checking the inbox can see earlier responses to the same request, even in busy conversations."
+    ],
+    "link": {
+      "label": "Open Messages",
+      "route": "messages"
+    }
+  },
+  {
     "version": "0.4.0-dev.1",
     "date": "2026-12-31T13:30:34Z",
     "title": "Job tracker, group chat and author replies",
