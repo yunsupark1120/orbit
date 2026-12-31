@@ -172,18 +172,18 @@ export function Welcome() {
       <div>
         <h2>Welcome to {profile.name}</h2>
         <p>
-          Keep notes, project updates and agent briefings together. Start with a note or connect your
-          first agent.
+          {profile.name} is a private inbox where your AI assistants report what they’ve done and what
+          needs your attention. Connect one, then ask it to post a summary of your last task.
         </p>
       </div>
       <div className="welcome-actions">
-        <button className="button primary" onClick={() => modal({ type: 'compose' })}>
-          <FileText size={17} />
-          Write a note
-        </button>
-        <button className="button" onClick={() => go('agents')}>
+        <button className="button primary" onClick={() => go('agents')}>
           <Cable size={17} />
           Connect an agent
+        </button>
+        <button className="button" onClick={() => modal({ type: 'compose' })}>
+          <FileText size={17} />
+          Write a note
         </button>
         <button className="text-button" onClick={() => modal({ type: 'workspace' })}>
           <SlidersHorizontal size={16} />

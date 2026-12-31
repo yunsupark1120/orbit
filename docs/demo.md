@@ -1,14 +1,25 @@
-# Would you ship this build?
+# How an update reaches your inbox
 
 [← Orbit](../README.md) · [Full dashboard](images/agent-dashboard.png) · [Set up your own](../README.md#hand-setup-to-your-agent)
 
-Try a release review in three steps. These are real Orbit screens with fictional data. **Expand each step below** to see what happens. Nothing connects to an account or changes a project.
+## What happens
 
-### 1. Check the morning brief
+1. You ask a QA assistant to post its test results to Orbit. It reports one failure out of 48 tests.
+2. You ask which test failed. Orbit finds the answer in the saved brief. Tapping Pay twice caused two charges for one order.
+3. Your build assistant asks whether to ship. You finish reviewing the test but keep the release decision open.
+
+[Watch the 23-second video](https://github.com/yunsupark1120/orbit/blob/gh-pages/orbit-demo.mp4) or expand the steps below. These are real Orbit screens with fictional data. No sign-in required.
+
+## Follow along
+
+<details>
+<summary><strong>1. Check the morning brief</strong></summary>
 
 Your build agent has a new checkout ready. Your QA agent ran 48 tests. Only one failed. Would you let the release go ahead?
 
 <img src="images/demo-home.png" width="340" alt="QA brief showing 47 passed tests, one failure and a Checkout v2 project marked Needs you">
+
+</details>
 
 <details>
 <summary><strong>2. Ask the brief “Which test failed?”</strong></summary>

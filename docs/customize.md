@@ -1,5 +1,7 @@
 # Make Orbit fit your work
 
+[All guides](README.md) · [Get your first update](start.md)
+
 Start with one job you want an assistant to take off your hands. A useful first setup is a brief you read in the morning, a place to see the one decision a project needs, and a small list of what to do next.
 
 ## Set your defaults

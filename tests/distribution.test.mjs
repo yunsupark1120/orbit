@@ -27,6 +27,21 @@ test('Local documentation links, example JSON and section anchors are usable', (
     for (const file of readdirSync(dir).filter((name) => name.endsWith('.md'))) {
       const path = join(dir, file)
       const content = read(path)
+      for (const [tag] of content.matchAll(/<(?:img|source)\s[^>]+>/gi)) {
+        if (/^<img/i.test(tag))
+          assert.match(tag, /alt="[^"]*\S[^"]*"/, file + ' missing image description')
+        for (const [, value] of tag.matchAll(/(?:src|srcset)="([^"]+)"/g)) {
+          for (const src of value.split(',')) {
+            const target = src.trim().split(/\s+/)[0]
+            if (target.startsWith('https://')) continue
+            const dest = resolve(dirname(path), target)
+            assert.ok(
+              dest.startsWith(resolve(root) + sep) && existsSync(dest),
+              file + ' missing ' + target,
+            )
+          }
+        }
+      }
       for (const [, snippet] of content.matchAll(/```json\s*\n([\s\S]*?)```/g)) JSON.parse(snippet)
       for (const [, link] of content.matchAll(/\]\(([^()\s]+)\)/g)) {
         if (link.startsWith('https://') || link.startsWith('http://localhost:')) continue

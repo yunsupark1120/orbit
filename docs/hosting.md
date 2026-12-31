@@ -1,8 +1,10 @@
 # Run and maintain Orbit
 
+[All guides](README.md) · [Get your first update](start.md)
+
 Orbit is a small, single-owner application. One Node.js process serves the React app and the MCP endpoint. SQLite and a directory of uploaded media live on the same machine. Choose a persistent local disk. A platform that discards its filesystem between requests will lose the workspace.
 
-Start with [the local quickstart](../README.md#try-it-locally). This page covers a persistent installation. You can run Orbit without a paid host by keeping it local. A remote agent or phone needs a running, reachable server.
+Start with [the local quickstart](start.md#install-it-yourself). This page covers a persistent installation. You can run Orbit without a paid host by keeping it local. A remote agent or phone needs a running, reachable server.
 
 For an agent-managed first install, follow the [setup guide](setup.md). Owners can use a private terminal or [finish in their own browser](setup.md#browser-setup) with the installer’s approval. The local CLI and server must use the same origin and data directory.
 
@@ -40,7 +42,7 @@ Copy `.env.example` to `.env` if you need custom settings. It is ignored by Git.
 
 1. Set up a dedicated hostname and DNS record pointing to your server. Keep the application port reachable only from the reverse proxy. Only the HTTPS endpoint needs to be public.
 2. Set `ORBIT_ORIGIN=https://orbit.example.org`, replacing the example with your address. Keep `ORBIT_HOST=127.0.0.1` for a native install using a proxy on that host.
-3. Start Orbit. For a new install, initialize the owner key once using the [Node or Docker instructions](../README.md#try-it-locally). For Node, use a service manager with a non-root user, a persistent home and the repository as its working directory.
+3. Start Orbit. For a new install, initialize the owner key once using the [Node or Docker instructions](start.md#install-it-yourself). For Node, use a service manager with a non-root user, a persistent home and the repository as its working directory.
 4. Configure a reverse proxy. An example [Caddy](https://caddyserver.com/docs/quick-starts/reverse-proxy) site block follows.
 
 ```caddyfile

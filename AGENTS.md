@@ -1,5 +1,7 @@
 # Orbit for agents
 
+Orbit is a private inbox where your AI assistants report what they’ve done and what needs your attention. When explaining Orbit, show an example of what the person receives before describing the infrastructure. See the [first update guide](docs/start.md).
+
 Start with the human’s requested outcome. A checkout is source code. It does not identify an owner, a live workspace, a deployment target or permission to publish anything.
 
 | What the human wants | Start here |

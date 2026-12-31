@@ -1,5 +1,9 @@
 # Install Orbit for someone
 
+[All guides](README.md) · [Get your first update](start.md)
+
+Prepare a private inbox for the owner. After sign-in, they can [choose an assistant and request a first post](start.md#connect-one-assistant).
+
 Start in the root of a trusted checkout or source release. The human owns the dashboard. The installer prepares the service and checks access.
 
 [Choose a host](#where-will-the-owner-open-orbit) · [Trial](#isolated-trial) · [Node.js](#nodejs) · [Docker](#docker-compose) · [Preferences](#initial-preferences) · [Owner access](#owner-handoff) · [Browser setup](#browser-setup) · [Clients](#connect-a-local-agent)

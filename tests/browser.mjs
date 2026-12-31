@@ -62,6 +62,8 @@ try {
   await button('Open Orbit').click()
   await button('Connect an agent').waitFor()
   await fit()
+  assert.match(await page.locator('.welcome p').innerText(), /private inbox/)
+  assert.equal(await page.locator('.welcome-actions button').first().innerText(), 'Connect an agent')
   console.log('Mobile sign-in and first run passed.')
   await button('Personalize').click()
   await input('App name').fill('Field notes')

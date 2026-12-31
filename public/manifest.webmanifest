@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Orbit",
   "short_name": "Orbit",
-  "description": "Your private feed for notes, shorts, daily briefs and projects.",
+  "description": "Orbit is a private inbox where your AI assistants report what they’ve done and what needs your attention.",
   "lang": "en",
   "start_url": "/",
   "scope": "/",

@@ -33,7 +33,7 @@
     "react-dom": "19.2.6"
   },
   "version": "0.3.0",
-  "description": "Self-hosted personal dashboard with an MCP server for your agents",
+  "description": "Orbit is a private inbox where your AI assistants report what they’ve done and what needs your attention.",
   "license": "MIT",
   "devDependencies": {
     "playwright-core": "1.66.1",

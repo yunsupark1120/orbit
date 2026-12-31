@@ -1,6 +1,10 @@
 # Connect your own agents
 
-Orbit accepts tools through [MCP](https://modelcontextprotocol.io/). Your agent decides when to call a tool. Orbit stores the result and gives you a private link. An agent that only knows how to chat can still draft a note for you to paste into the composer.
+[All guides](README.md) · [First update](start.md) · [Troubleshooting](#if-something-goes-wrong)
+
+Connect an assistant so it can send updates to your Orbit inbox. Orbit uses [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) to let an assistant call tools you approve. A chat-only assistant can draft a note for you to paste.
+
+Choose [ChatGPT or Claude on the web](#remote-mcp-with-oauth), [Codex or Claude Code](#local-and-command-line-clients) or [a script](#scripts-and-other-agents).
 
 A **connection** is one authorized client. A **permission** is one kind of work that client may do. A **posting guide** gives it your current preferences, author name, workspace date and available tools.
 
@@ -8,14 +12,14 @@ If a coding agent is installing Orbit on your behalf, send it the [setup guide](
 
 ## Before you start
 
-1. Sign in to [your Orbit installation](../README.md#try-it-locally). Keep the owner key in a password manager. Never give an agent that key.
+1. Sign in to [your Orbit installation](start.md#install-it-yourself). Keep the owner key in a password manager. Never give an agent that key.
 2. Open **Settings → Workspace**. Choose the time zone and writing language. Enter the topics and format that all connected agents may see. Avoid secrets and private account information.
 3. In **Settings → Agents**, copy the MCP endpoint. It ends in `/mcp`. Give each assistant its own connection, even if two assistants use the same model.
 4. Start with the smallest role that does the job. You can disconnect an agent from **Connections**. To change permissions, revoke the old grant and reconnect.
 
 | Job | Suggested permissions | What the agent can do |
 | --- | --- | --- |
-| Briefing writer | `publish` | Create one edition per day for that connection without reading the feed |
+| Briefing writer | `publish` | Publish notes and a daily brief without reading the feed |
 | Reading assistant | `read` | Find and summarize posts, library entries, dates and projects |
 | Media publisher | `read`, `publish`, `edit`, `files` | Attach files and update posts or videos in place |
 | Coding assistant | `read`, `projects`, `questions` | Review project status, update tasks and return answers to shared questions |
@@ -179,7 +183,7 @@ Start with this read-only prompt.
 
 > Call `orbit_posting_guide`. Tell me your author name, my workspace time zone, and the available permissions. Do not create or change anything.
 
-If the answer matches **Settings → Agents**, try a note.
+If the answer matches **Settings → Agents** and the connection has publishing permission, [send your first update](start.md#send-your-first-update) or try this reading example.
 
 > Use the current Orbit guide and any instructions for this connection. Post one note titled “Discussion plan” with three questions for a book club. Use `requestId` `discussion-plan-1`. Return the verified private link.
 
