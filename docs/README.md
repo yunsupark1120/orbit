@@ -14,6 +14,7 @@ Orbit is a private inbox where your AI assistants report what they’ve done and
 
 ## I install or maintain Orbit
 
+- [Choose between a stable release and the development version](releases.md)
 - [Install for someone else and hand over access](setup.md)
 - [Use Orbit from a phone](hosting.md#serve-orbit-over-https)
 - [Configure optional services](hosting.md#settings)

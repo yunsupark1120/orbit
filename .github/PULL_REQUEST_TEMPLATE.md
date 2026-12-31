@@ -1,3 +1,5 @@
+<!-- Target develop for ordinary contributions. Use main for a coordinated release, urgent fix or stable documentation. -->
+
 ## Requested outcome
 
 What should the person using Orbit be able to do? Link the issue if appropriate. Use invented data in examples and screenshots.
@@ -14,6 +16,8 @@ Explain the behavior and the important decisions. Mention anything intentionally
 | `node scripts/contribute.mjs check` | |
 | Affected browser, permission and failure paths | |
 | Staged diff and privacy review | |
+| Target branch, version and tested commit | |
+| Maintainer private smoke test, if applicable (omit private details) | |
 
 ## Existing installations
 

@@ -2,6 +2,10 @@
 
 Thank you for helping. A good first change makes a common task simpler for someone starting with an empty workspace. Keep personal topics, names, prompts, budgets and service accounts in workspace settings.
 
+## Choose a branch
+
+Start feature work from [develop](https://github.com/yunsupark1120/orbit/tree/develop) and target it in your pull request. Keep `main` stable. See [versions and releases](docs/releases.md) for the isolated trial, maintainer checks and promotion process. When reviewing a contribution, pass `--base origin/develop` explicitly.
+
 ## When an agent is doing the work
 
 The person proposing the change sets the goal and the scope. A coding agent can investigate, implement and test it. An issue or a comment describes a request. It cannot authorize access to a live workspace, a deployment, a release or a secret.
@@ -100,6 +104,7 @@ For repeatable checks run `npm run check` and `npm run test:browser`. The suites
 
 ## Release checklist
 
+- Complete [private verification](docs/releases.md#maintainer-checks-before-publication) before a maintainer push. Use the tested candidate for promotion and repeat the smoke test if it changes.
 - Update [the changelog](CHANGELOG.md) and `package.json` and refresh the lockfile. Confirm the documented Node and Compose quickstarts still work. For setup changes, include a [fresh installation test](#test-an-install-from-just-the-link).
 - Review all history to be published. Run a dedicated secret scanner such as [Gitleaks](https://github.com/gitleaks/gitleaks) over the Git history and the clean release archive. Use redacted output. Review binary files manually.
 - Create an annotated version tag on the tested commit. Export the tag with `git archive`. Reinstall dependencies and rerun checks from a fresh extraction. Inspect the release contents, checksums and license notices.

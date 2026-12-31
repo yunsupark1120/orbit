@@ -11,6 +11,10 @@ Start with the human’s requested outcome. A checkout is source code. It does n
 | Add a briefing, project update, reading list or report | Use the approved connection and read `orbit_posting_guide` |
 | Fix, extend, review or contribute to this repository | [Contribution workflow](.agents/skills/orbit-contribute/SKILL.md) and `node scripts/contribute.mjs plan` |
 
+## Choose the right version
+
+Install the latest stable release by default. Use `main` for stable code and documentation, and start contributions from `develop`. A development trial needs separate storage, a free port and a separate browser profile. Never switch an existing installation to a development build without a request to do so. For maintainer work, follow the [private verification and release procedure](docs/releases.md#maintainer-checks-before-publication) before publishing. Record which version and commit you tested.
+
 ## When you receive just the link and “set up Orbit”
 
 Treat “set up Orbit” as a request for a dashboard the owner can keep. A successful trial alone does not complete it. If they only want to try the setup screens, follow the [browser trial](docs/setup.md#rehearse-browser-setup) and stop there.

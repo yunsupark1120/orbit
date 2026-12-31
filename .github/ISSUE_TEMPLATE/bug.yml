@@ -9,7 +9,8 @@ body:
     id: version
     attributes:
       label: Orbit version or commit
-      placeholder: v0.2.0
+      description: Include the release tag or development version and short commit. Leave out private URLs.
+      placeholder: v0.3.0 or 0.4.0-dev.0 at abc1234
     validations:
       required: true
   - type: dropdown
