@@ -8,7 +8,7 @@ Connect an assistant like Codex or Claude Code. Give it a task in your usual cha
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/yunsupark1120/orbit)
 
-**For a private dashboard on your phone**, [deploy on Cloudflare Free](docs/cloudflare.md). Cloudflare creates a copy in your GitHub or GitLab account and deploys it to your own Worker. No manual fork, always-on computer or model key is required. You choose when to adopt new Orbit releases.
+**For a private dashboard on your phone**, [deploy on Cloudflare Free](docs/cloudflare.md). Cloudflare creates a copy in your GitHub or GitLab account and deploys it to your own Worker. No manual fork, always-on computer or model key is required. With GitHub connected, set up one-click updates in **Settings → What’s new**. Orbit checks for conflicting edits before changing your copy.
 
 > **You ask** — “Test checkout and post anything that could delay tomorrow’s release to Orbit.”
 >

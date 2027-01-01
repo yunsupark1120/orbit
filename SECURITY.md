@@ -56,3 +56,10 @@ Publishing, reading, editing and file access are distinct. Reading can expose a 
 ## Limits
 
 There is no tenant isolation within a workspace, enterprise identity provider, end-to-end encrypted vault, malware scanner, or guaranteed billing or disk quota. Use separate deployments for separate owners. Limit disk usage at the host. Check provider-side budgets before allowing model calls. The [deployment guide](docs/hosting.md) describes storage, backup and network requirements.
+
+
+## Optional Cloudflare release updates
+
+The updater is disabled without a dedicated GitHub repository and token. Configure a fine-grained token limited to Contents read and write on the deployment copy. Keep it in the Worker secret store. It is separate from agent access and the read-only project integration. Only an authenticated dashboard owner can request an update. The server selects the upstream repository and the latest stable tag. The browser cannot supply patch contents or redirect the token to another host.
+
+Installing a release trusts the publisher and the deployment branch. Review release notes, restrict who can push and protect both GitHub accounts and Worker administration. Revoke the token immediately if an unwanted commit appears, inspect the build and rotate exposed secrets. See [update recovery](docs/cloudflare.md#one-click-updates).

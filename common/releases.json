@@ -1,5 +1,18 @@
 [
   {
+    "version": "0.5.0-dev.1",
+    "date": "2027-01-01T12:10:33Z",
+    "title": "Update your own Orbit",
+    "changes": [
+      "GitHub-backed Cloudflare copies can check and install compatible releases in Settings → What’s new after a one-time connection.",
+      "Overlap with your edits or a change to storage requires manual review."
+    ],
+    "link": {
+      "label": "Set up replies",
+      "route": "messages/agents"
+    }
+  },
+  {
     "version": "0.4.2-dev.1",
     "date": "2027-01-01T12:05:24Z",
     "title": "Development after 0.4.1",

@@ -1,3 +1,5 @@
+import { updateOrbit } from './update.js'
+import { version } from '../package.json'
 import { setupResponse } from './setup.js'
 import { transfer } from './transfer.js'
 import app from '../dist/server/index.js'
@@ -34,6 +36,7 @@ export class OrbitHome {
           origin: this.origin,
           secure: true,
           cloud: true,
+          updateRelease: (approval) => updateOrbit(this.env, version, approval),
           callbacks: [],
           github: this.env.ORBIT_GITHUB_TOKEN || '',
         },

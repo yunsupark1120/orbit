@@ -22,6 +22,32 @@ No. The [Cloudflare deploy button](https://developers.cloudflare.com/workers/pla
 4. Open the Worker URL and enter your key. Check a private browser window also requires sign-in. If you are moving an existing workspace, import before creating anything.
 5. Open Settings and personalize the dashboard. Follow [Connect an assistant](agents.md) for each assistant using this new origin. The remote endpoint is `https://YOUR-WORKER.workers.dev/mcp`. Approve only the scopes it needs. Install the site on your phone and re-enable notifications on the new address.
 
+## One-click updates
+
+Available from **v0.5.0** on stable Cloudflare deployments connected to GitHub through Workers Builds. Installations on earlier releases need one [manual update](#updates-and-recovery) first. GitLab, Node, Docker and protected branches that require pull requests use the manual path.
+
+### Connect once
+
+1. In Cloudflare, open your existing Worker → **Settings → Builds**. Confirm automatic deployment from the production branch of **your** GitHub repository. Use a dedicated copy, separate from the public Orbit project.
+2. On GitHub, [create a fine-grained personal access token](https://github.com/settings/personal-access-tokens/new). Select only that repository, give **Contents** read and write access, and choose an expiration date. No administration, workflow or Cloudflare API token is needed. Use a dedicated credential. Never reuse a project tracker token or give this token to an assistant.
+3. In the Worker’s **Settings → Variables and Secrets**, set the following runtime values and deploy the settings. Keep the existing owner key unchanged.
+
+| Name | Type | Value |
+| --- | --- | --- |
+| `ORBIT_UPDATE_REPO` | Text | Your GitHub owner and repository, such as `my-account/my-orbit` |
+| `ORBIT_UPDATE_BRANCH` | Text | Your production branch. Omit for `main`. |
+| `ORBIT_UPDATE_TOKEN` | Secret | The dedicated GitHub token |
+
+4. Open **Settings → What’s new** in Orbit. Check the destination shown before selecting **Update to v…**. The release notes open separately. Checking never writes. Orbit only contacts GitHub for this check when configured.
+
+### What the button does
+
+Orbit compares the official installed tag, the latest stable tag and your branch. It sends only the changed release files in one GitHub commit. GitHub rejects that commit if the branch moved during the update. Your other files, personalization, posts, media and agent connections stay in place. Orbit never replaces your Worker, rotates your key or runs an import. The update uses one normal Cloudflare build. When the new version responds, choose **Reload Orbit** to refresh the open tab.
+
+Orbit stops for manual review if you and the release edited the same file, if a release changes database migrations, storage code, deployment configuration or workflows, or if the change exceeds 36 file downloads or 3 MB. New commits and rejected updates are never force-pushed. A clean file comparison cannot guarantee that custom code remains compatible. Review the release notes and keep backups before an important upgrade.
+
+If the build fails, check **Workers Builds** and retry the existing commit after fixing the cause. Review the commit link in Orbit. To undo a bad code update, revert that single commit in your repository, preserving later changes. This does not rewind stored data. If the token expires, replace it in Cloudflare. To disable updates, revoke it on GitHub and remove the Worker secret. Protect write access to your deployment repository since deployed code can use Worker secrets.
+
 ## Updates and recovery
 
 Workers Builds normally deploys changes pushed to the production branch of your copy. New releases in the original Orbit repository do not automatically change your Worker.

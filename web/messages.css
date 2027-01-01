@@ -942,3 +942,34 @@
   margin-top: 10px;
   line-height: 1.5;
 }
+
+.orbit-release {
+  padding: 16px;
+  background: var(--wash);
+  border-radius: 16px;
+  margin-top: 18px;
+  overflow-wrap: anywhere;
+}
+.version-log .orbit-release p,
+.orbit-release details {
+  font-size: 0.94rem;
+  line-height: 1.55;
+  margin-top: 6px;
+  color: var(--body);
+}
+.orbit-release summary {
+  cursor: pointer;
+}
+.orbit-release a {
+  color: var(--deep);
+  text-decoration: underline;
+}
+.release-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+}
+.release-actions:not(:empty) {
+  margin-top: 12px;
+}

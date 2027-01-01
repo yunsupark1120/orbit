@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-Development starts from 0.4.1.
+- Add [one-click stable updates](docs/cloudflare.md#one-click-updates) for GitHub-backed Cloudflare copies. Existing installations need a manual upgrade to v0.5.0 once. A dedicated repository secret is optional. No storage migration is required.
 
 ## 0.4.1
 

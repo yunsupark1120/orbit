@@ -95,6 +95,15 @@ export function router(cfg, backend, app) {
       return reading && path === '/'
         ? loginPage(sql, '', '', cfg.cloud)
         : json({ error: 'Sign in to your workspace.' }, 401)
+    if (path === '/api/release-update') {
+      if (!cfg.updateRelease) return json({ state: 'external' })
+      must(method === 'GET' || method === 'POST', 'Unsupported method.', 405)
+      limit('releases:' + ip, 15, minute)
+      const approval = method === 'POST' ? await payload(req) : null
+      if (method === 'POST')
+        must(approval && typeof approval === 'object' && approval.head, 'Check for updates first.', 400)
+      return json(await cfg.updateRelease(approval))
+    }
     if (path === '/auth/logout' && method === 'POST') return logout(sql, cfg, owner)
     if (path === '/api/agents') {
       if (method === 'GET') return json({ agents: listAgents(sql) })
