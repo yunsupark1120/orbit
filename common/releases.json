@@ -1,5 +1,18 @@
 [
   {
+    "version": "0.5.0",
+    "date": "2027-01-01T12:11:10Z",
+    "title": "One-click release updates",
+    "changes": [
+      "Connect your GitHub copy in Cloudflare once. Use Settings → What’s new for future compatible releases.",
+      "Orbit checks for conflicts and waits for your deployed version before offering to reload."
+    ],
+    "link": {
+      "label": "Set up replies",
+      "route": "messages/agents"
+    }
+  },
+  {
     "version": "0.5.0-dev.1",
     "date": "2027-01-01T12:10:33Z",
     "title": "Update your own Orbit",
