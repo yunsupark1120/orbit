@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.4.2-dev.1",
+    "date": "2027-01-01T12:05:24Z",
+    "title": "Development after 0.4.1",
+    "changes": [
+      "This preview starts from the guided Cloudflare setup release. Use v0.4.1 for a stable installation."
+    ],
+    "link": {
+      "label": "Set up replies",
+      "route": "messages/agents"
+    }
+  },
+  {
     "version": "0.4.1",
     "date": "2027-01-01T12:01:57Z",
     "title": "Cloudflare setup and import help",
