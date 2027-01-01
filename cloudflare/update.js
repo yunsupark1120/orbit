@@ -83,7 +83,7 @@ export async function updateOrbit(env, installed, approval = null, request = fet
     try {
       response = await request('https://api.github.com/' + path, {
         method: input ? 'POST' : 'GET',
-        redirect: 'error',
+        redirect: 'manual',
         signal: AbortSignal.timeout(15000),
         headers: {
           'User-Agent': 'Orbit-Release-Updater',
