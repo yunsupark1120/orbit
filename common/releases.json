@@ -1,5 +1,18 @@
 [
   {
+    "version": "0.4.0-dev.5",
+    "date": "2027-01-01T11:41:51Z",
+    "title": "Run Orbit on Cloudflare Free",
+    "changes": [
+      "Deploy from GitHub without a running computer. Your dashboard and media live together in your own Cloudflare account.",
+      "Move content into a fresh deployment using a private archive. Reconnect each assistant from Settings."
+    ],
+    "link": {
+      "label": "Set up replies",
+      "route": "messages/agents"
+    }
+  },
+  {
     "version": "0.4.0-dev.4",
     "date": "2027-01-01T00:32:25Z",
     "title": "Replies on check-in",

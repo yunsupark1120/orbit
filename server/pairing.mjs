@@ -11,7 +11,7 @@ import {
   setupStep,
   writeOwner,
 } from './auth.mjs'
-import { expect } from './cli-support.mjs'
+import { expect } from './check.mjs'
 
 // A short reference identifies an approval request for the server operator.
 // Completing it also requires an independent 256-bit secret held by this browser.

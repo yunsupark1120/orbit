@@ -45,6 +45,8 @@ const allowedRoot = new Set([
   '.dockerignore',
   '.gitignore',
   '.env.example',
+  '.dev.vars.example',
+  'wrangler.jsonc',
   '.editorconfig',
   '.prettierrc.json',
   '.prettierignore',
@@ -79,7 +81,7 @@ for (const p of files) {
   if (
     !allowedRoot.has(p) &&
     !(
-      /^(?:common|scripts|server|worker|web|tests|examples|public|drizzle|docs|\.github)\/[a-zA-Z0-9/_.-]+\.(?:mjs|js|jsx|html|svg|css|webmanifest|md|sql|yml|toml|json|py)$/.test(
+      /^(?:cloudflare|common|scripts|server|worker|web|tests|examples|public|drizzle|docs|\.github)\/[a-zA-Z0-9/_.-]+\.(?:mjs|js|jsx|html|svg|css|webmanifest|md|sql|yml|toml|json|py)$/.test(
         p,
       ) ||
       /^\.agents\/skills\/orbit-(?:setup|contribute)\/(?:SKILL\.md|agents\/openai\.yaml)$/.test(p) ||

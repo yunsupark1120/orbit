@@ -6,6 +6,10 @@
 
 Connectez un assistant comme Codex ou Claude Code. Confiez-lui une tâche dans votre conversation habituelle et demandez-lui de publier le résultat dans Orbit. Ouvrez **Feed** sur votre téléphone ou votre ordinateur pour retrouver les nouvelles de toutes vos conversations.
 
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/yunsupark1120/orbit)
+
+[Déployer avec l’offre gratuite de Cloudflare](cloudflare.md)
+
 > **Votre demande** — « Teste le parcours de paiement et publie dans Orbit tout problème qui pourrait retarder le lancement de demain. »
 >
 > **Le compte rendu** — « 47 tests sur 48 ont réussi. Deux appuis sur le bouton de paiement ont entraîné deux débits pour une seule commande. Je recommande de reporter le lancement. »

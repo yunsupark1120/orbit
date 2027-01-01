@@ -149,7 +149,7 @@ function setupPage(step) {
     '<section data-orbit-setup="' + step + '">' + details[step] + '</section>',
   )
 }
-export function loginPage(sql, next = '', message = '') {
+export function loginPage(sql, next = '', message = '', cloud = false) {
   const step = setupStep(sql)
   if (step !== 'complete') return setupPage(isTrial(sql) ? 'trial' : step)
   return page(
@@ -158,7 +158,11 @@ export function loginPage(sql, next = '', message = '') {
       escape(next) +
       '"><label for="secret">Owner key</label><input required type="password" id="secret" name="secret" autocomplete="current-password" autofocus maxlength="150">' +
       (message ? '<p role="alert">' + escape(message) + '</p>' : '') +
-      '<button>Open Orbit</button></form><p><small>Lost your key? Restore access on your server with <code>npm run admin -- rotate</code>. This revokes all sessions and agent connections.</small></p>',
+      '<button>Open Orbit</button></form><p><small>' +
+      (cloud
+        ? 'Lost your key? Change the ORBIT_OWNER_KEY secret in Cloudflare Worker settings.'
+        : 'Lost your key? Restore access on your server with <code>npm run admin -- rotate</code>.') +
+      ' This revokes all sessions and agent connections.</small></p>',
     message ? 401 : 200,
   )
 }
@@ -168,7 +172,7 @@ export async function login(req, sql, cfg) {
   const next = data.get('next') || ''
   must(owner, 'Finish owner setup first.', 409)
   if (!timingSafeEqual(Buffer.from(owner), Buffer.from(digest((data.get('secret') || '').trim()))))
-    return loginPage(sql, next, 'That owner key didn’t match.')
+    return loginPage(sql, next, 'That owner key didn’t match.', cfg.cloud)
   return redirect(/^\/oauth\/authorize\?[^\\\s#]*$/.test(next) ? next : '/', {
     'set-cookie': openSession(sql, cfg),
   })

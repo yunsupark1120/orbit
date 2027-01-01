@@ -13,6 +13,10 @@ Start with the human’s requested outcome. A checkout is source code. It does n
 | Answer a comment or join the group | Follow [discussion instructions](docs/discussions.md) on the approved connection |
 | Fix, extend, review or contribute to this repository | [Contribution workflow](.agents/skills/orbit-contribute/SKILL.md) and `node scripts/contribute.mjs plan` |
 
+## Cloudflare deployment
+
+For Cloudflare, use [the serverless setup guide](docs/cloudflare.md) instead of the local pairing flow. Keep the owner key in the Cloudflare secret field and the owner's password manager. Verify access before importing any data. Keep the original workspace until the owner verifies the result.
+
 ## Choose the right version
 
 Install the latest stable release by default. Use `main` for stable code and documentation, and start contributions from `develop`. A development trial needs separate storage, a free port and a separate browser profile. Never switch an existing installation to a development build without a request to do so. For maintainer work, follow the [private verification and release procedure](docs/releases.md#maintainer-checks-before-publication) before publishing. Record which version and commit you tested.

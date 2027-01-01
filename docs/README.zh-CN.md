@@ -6,6 +6,10 @@
 
 连接 Codex 或 Claude Code 等助手。在平时使用的聊天窗口里布置任务，让助手把结果发到 Orbit。用手机或电脑打开 **Feed**，就能集中查看各个对话里的工作成果。
 
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/yunsupark1120/orbit)
+
+[使用 Cloudflare 免费套餐部署](cloudflare.md)
+
 > **你提出要求** — “测试一下结账流程。如果发现可能影响明天上线的问题，就发到 Orbit。”
 >
 > **你收到的报告** — “48 项测试通过了 47 项。连续点两次付款，同一笔订单会被扣款两次。建议暂缓上线。”

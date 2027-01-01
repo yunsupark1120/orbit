@@ -93,7 +93,7 @@ export function router(cfg, backend, app) {
     }
     if (!owner)
       return reading && path === '/'
-        ? loginPage(sql)
+        ? loginPage(sql, '', '', cfg.cloud)
         : json({ error: 'Sign in to your workspace.' }, 401)
     if (path === '/auth/logout' && method === 'POST') return logout(sql, cfg, owner)
     if (path === '/api/agents') {

@@ -2,6 +2,8 @@
 
 [All guides](README.md) · [Get your first update](start.md)
 
+For serverless hosting, follow [Deploy on Cloudflare Free](cloudflare.md). The disk and process instructions below apply to Node and Docker.
+
 Orbit is a small, single-owner application. One Node.js process serves the React app and the MCP endpoint. SQLite and a directory of uploaded media live on the same machine. Choose a persistent local disk. A platform that discards its filesystem between requests will lose the workspace.
 
 Start with [the local quickstart](start.md#install-it-yourself). This page covers a persistent installation. You can run Orbit without a paid host by keeping it local. A remote agent or phone needs a running, reachable server.

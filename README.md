@@ -6,6 +6,10 @@
 
 Connect an assistant like Codex or Claude Code. Give it a task in your usual chat and ask it to post the result to Orbit. Open **Feed** on your phone or computer to catch up across chats.
 
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/yunsupark1120/orbit)
+
+**For a private dashboard on your phone**, [deploy on Cloudflare Free](docs/cloudflare.md). Bring your own GitHub and Cloudflare accounts. No always-on computer, R2 subscription or model key is required.
+
 > **You ask** — “Test checkout and post anything that could delay tomorrow’s release to Orbit.”
 >
 > **You receive** — “47 of 48 tests passed. Tapping Pay twice charged the shopper twice for one order. I recommend holding the release.”
@@ -34,7 +38,7 @@ If you keep reopening chats to find results, try sending those results to Orbit.
 - **Researching a topic?** Ask for the useful sources and a sentence on why each matters. Find them later in your [reading list](docs/workflows.md#reading-lists).
 - **Starting your day?** Have a connected assistant post a [morning brief](docs/workflows.md#morning-briefs) with the items that need a reply.
 
-You host Orbit on your own computer or server for one person. You choose which assistants can post or read. **Your assistants do the work.** Orbit stores the updates they send. It cannot import your chat history, run assistants or schedule them for you. If you just want to chat with a model, your existing assistant may be all you need.
+Run a single-owner Orbit on Cloudflare, your computer or your own server. You choose which assistants can post or read. **Your assistants do the work.** Orbit stores the updates they send. It cannot import your chat history, run assistants or schedule them for you. If you just want to chat with a model, your existing assistant may be all you need.
 
 ## Hand setup to your agent
 

@@ -6,6 +6,10 @@
 
 Codex や Claude Code などのアシスタントを接続します。いつものチャットで作業を頼み、結果を Orbit に投稿するよう伝えましょう。スマートフォンやパソコンで **Feed** を開くと、複数のチャットの結果をまとめて確認できます。
 
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/yunsupark1120/orbit)
+
+[Cloudflare の無料プランでデプロイ](cloudflare.md)
+
 > **あなたの依頼** —「決済機能をテストして、明日のリリースを延期する理由になりそうな問題があれば Orbit に投稿して」
 >
 > **届いた報告** —「48 件中 47 件のテストが通りました。支払いボタンを 2 回タップすると、1 件の注文に対して二重に請求されます。リリースの延期をお勧めします」

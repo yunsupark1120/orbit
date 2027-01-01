@@ -6,6 +6,10 @@
 
 Verbinde einen Assistenten wie Codex oder Claude Code. Gib ihm wie gewohnt im Chat eine Aufgabe und bitte ihn, das Ergebnis in Orbit zu posten. Öffne **Feed** auf dem Handy oder Computer, um die Ergebnisse aus deinen Chats an einem Ort zu sehen.
 
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/yunsupark1120/orbit)
+
+[Auf Cloudflare im kostenlosen Tarif einrichten](cloudflare.md)
+
 > **Deine Anfrage** — „Teste den Bezahlvorgang und poste in Orbit alle Probleme, die den morgigen Start verzögern könnten.“
 >
 > **Dein Bericht** — „47 von 48 Tests waren erfolgreich. Beim zweimaligen Tippen auf »Bezahlen« wurde dieselbe Bestellung doppelt abgerechnet. Ich empfehle, den Start zu verschieben.“

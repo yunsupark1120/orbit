@@ -6,6 +6,10 @@
 
 Codex나 Claude Code 같은 AI 비서를 연결하세요. 평소 쓰는 채팅에서 일을 맡기고 결과를 Orbit에 올려 달라고 하면 됩니다. 휴대폰이나 컴퓨터에서 **Feed**를 열면 여러 대화에 흩어진 결과를 한눈에 볼 수 있습니다.
 
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/yunsupark1120/orbit)
+
+[Cloudflare 무료 플랜으로 설치하기](cloudflare.md)
+
 > **요청** — “결제 기능을 테스트하고 내일 출시를 미뤄야 할 만한 문제가 있으면 Orbit에 올려 줘.”
 >
 > **받은 보고** — “테스트 48개 중 47개가 통과했습니다. 결제 버튼을 두 번 누르면 주문 한 건에 두 번 청구됩니다. 출시를 미루는 게 좋겠습니다.”

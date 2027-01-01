@@ -14,7 +14,7 @@ import {
   str,
   upsertProject,
 } from './model.js'
-import { profile } from '../common/profile.js'
+import { localDay } from '../common/profile.js'
 import { SITE } from './guide.js'
 import { listDates, removeDate } from './dates.js'
 import { readWidgets, saveWidget } from './widgets.js'
@@ -87,8 +87,25 @@ export async function personalSearch(db, args, { principal }) {
       vals.push(args[k])
     }
   if (args.date) {
-    where.push("COALESCE(json_extract(payload,'$.date'),orbit_day(created,?))=?")
-    vals.push(profile.timeZone, dateValue(args.date))
+    // SQLite on Workers does not support user-defined functions. Compute
+    // the two local day boundaries once, including DST transitions.
+    const day = dateValue(args.date)
+    function boundary(after) {
+      const noon = Date.parse(day + 'T12:00:00Z')
+      let lo = noon - 48 * 3600000,
+        hi = noon + 48 * 3600000
+      while (lo < hi) {
+        const mid = Math.floor((lo + hi) / 2)
+        const d = localDay(mid)
+        if (d < day || (after && d === day)) lo = mid + 1
+        else hi = mid
+      }
+      return lo
+    }
+    where.push(
+      "(json_extract(payload,'$.date')=? OR (json_extract(payload,'$.date') IS NULL AND created>=? AND created<?))",
+    )
+    vals.push(day, boundary(false), boundary(true))
   }
   if (args.projectId) {
     where.push('id IN (SELECT value FROM json_each(?))')

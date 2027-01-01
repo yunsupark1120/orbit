@@ -41,3 +41,5 @@ __pycache__/
 # Keep private provisioning files out of source control.
 *.orbit-agent.json
 *.orbit-setup.json
+!.dev.vars.example
+*.orbit

@@ -6,16 +6,8 @@ import { spawnSync } from 'node:child_process'
 
 export const root = fileURLToPath(new URL('../', import.meta.url))
 export const metadata = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
-export class CommandError extends Error {
-  constructor(code, message, next) {
-    super(message)
-    this.code = code
-    this.next = next
-  }
-}
-export function expect(condition, code, message, next) {
-  if (!condition) throw new CommandError(code, message, next)
-}
+import { CommandError, expect } from './check.mjs'
+export { CommandError, expect }
 export function flags(args, options) {
   let result
   try {

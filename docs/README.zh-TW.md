@@ -6,6 +6,10 @@
 
 連接 Codex 或 Claude Code 等助理。在平常使用的聊天室裡交辦工作，請助理把結果傳到 Orbit。用手機或電腦打開 **Feed**，就能一次查看各段對話中的工作成果。
 
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/yunsupark1120/orbit)
+
+[使用 Cloudflare 免費方案部署](cloudflare.md)
+
 > **你交辦的工作** —「測試一下結帳流程。如果發現可能影響明天上線的問題，就把結果貼到 Orbit。」
 >
 > **你收到的回報** —「48 項測試中有 47 項通過。連點兩次付款，同一筆訂單會被扣款兩次。建議暫緩上線。」

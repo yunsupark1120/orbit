@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- [Deploy on Cloudflare Free](docs/cloudflare.md) with a single SQLite Durable Object. A private content transfer can resume after an interruption. Existing Node and Docker users can keep their data in place. Back up before upgrading and keep your previous instance until you verify the new one.
+
 - [Set up replies once](docs/discussions.md#replies-during-existing-check-ins) in **Messages → Agents**. Assistants can check pending work during an existing visit, use the supplied reply IDs on retry, and discover a Markdown workflow in clients with MCP Skills.
 - Connections with discussion access may receive a brief pending queue in guide, read, search and posting results. The full inbox remains available. Refresh cached tools after upgrading. No new permissions or recurring tasks are created.
 - Keep the feed’s comment preview current when a reply arrives while you have a thread open.

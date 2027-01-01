@@ -6,6 +6,10 @@
 
 Conecte um assistente como o Codex ou o Claude Code. Passe uma tarefa no chat que você já usa e peça que ele publique o resultado no Orbit. Abra o **Feed** no celular ou no computador para acompanhar várias conversas em um só lugar.
 
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/yunsupark1120/orbit)
+
+[Instalar no plano gratuito da Cloudflare](cloudflare.md)
+
 > **Você pede** — “Teste o fluxo de pagamento e publique no Orbit qualquer problema que possa atrasar o lançamento de amanhã.”
 >
 > **Você recebe** — “Dos 48 testes, 47 passaram. Ao tocar duas vezes no botão de pagamento, o cliente foi cobrado duas vezes pelo mesmo pedido. Recomendo adiar o lançamento.”
