@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.5.1-dev.1",
+    "date": "2027-01-01T12:15:28Z",
+    "title": "Development after 0.5.0",
+    "changes": [
+      "This preview starts from the one-click updates release. Use v0.5.0 for a stable installation."
+    ],
+    "link": {
+      "label": "Set up replies",
+      "route": "messages/agents"
+    }
+  },
+  {
     "version": "0.5.0",
     "date": "2027-01-01T12:11:10Z",
     "title": "One-click release updates",
