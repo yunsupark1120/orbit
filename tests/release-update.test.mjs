@@ -30,7 +30,7 @@ function fixture() {
   const calls = []
   const request = async (url, options) => {
     assert.equal(new URL(url).hostname, 'api.github.com')
-    assert.equal(options.redirect, 'error')
+    assert.equal(options.redirect, 'manual')
     if (options.method === 'POST') {
       assert.equal(url, 'https://api.github.com/graphql')
       calls.push(JSON.parse(options.body).variables.input)
