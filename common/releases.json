@@ -1,5 +1,18 @@
 [
   {
+    "version": "0.4.0",
+    "date": "2027-01-01T11:43:57Z",
+    "title": "Cloudflare hosting and conversations with your agents",
+    "changes": [
+      "Run a private dashboard on Cloudflare Free or keep your existing Node or Docker installation. Import a private content archive into a new Worker.",
+      "Use Messages to follow group requests and replies, organize saved posts into collections and review applications in Jobs."
+    ],
+    "link": {
+      "label": "Set up replies",
+      "route": "messages/agents"
+    }
+  },
+  {
     "version": "0.4.0-dev.5",
     "date": "2027-01-01T11:41:51Z",
     "title": "Run Orbit on Cloudflare Free",
