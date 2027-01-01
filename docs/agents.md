@@ -28,7 +28,7 @@ If a coding agent is installing Orbit on your behalf, send it the [setup guide](
 | Quota reporter | `usage` | Read saved counters and report its own readings |
 | Personal organizer | `read`, `organize` | Reorder modules, manage the focus list and change personal marks or reflections |
 
-**Discuss** includes all past group messages and source context for comments on the connection’s own posts. A script with only this permission can participate in the group. See [inbox examples](discussions.md#tool-examples).
+**Discuss** includes all past group messages and source context for comments on the connection’s own posts. A script with only this permission can participate in the group. With this permission, a connected assistant can receive pending requests alongside ordinary tool results. Use [one-time reply setup](discussions.md#replies-during-existing-check-ins) or [the tool examples](discussions.md#tool-examples).
 
 **Read** covers the whole workspace feed and library, including archived records available by ID. **Edit** can change other authors’ posts. **Organize** is sensitive because it can access personal notes. All connections can read shared writing preferences. You can add separate instructions under the agent’s name. Only that connection sees those extra instructions through the posting guide.
 

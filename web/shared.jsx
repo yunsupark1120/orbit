@@ -131,9 +131,11 @@ export async function copy(text) {
     ;(document.querySelector('dialog[open]') || document.body).appendChild(ta)
     ta.focus()
     ta.select()
-    const ok = document.execCommand('copy')
-    ta.remove()
-    if (!ok) throw new Error('Select and copy the text manually.')
+    try {
+      if (!document.execCommand?.('copy')) throw new Error('Select and copy the text manually.')
+    } finally {
+      ta.remove()
+    }
   }
 }
 export function Brand({ compact = false }) {

@@ -331,3 +331,80 @@ test('The seventh item and a different connection with the same name have no rec
   assert.equal((await inbox(replacement, { focusId })).pendingMessages.length, 0)
   assert.deepEqual((await owner('reports', { id: last.id })).posts, [])
 })
+
+test('Only the authenticated discussion grant sees a quiet preview. Reads are explicit and retries do not duplicate replies', async (t) => {
+  const f = await workspace(t)
+  const { a, b, owner, inbox } = f
+  const { id } = await f.publish()
+  await f.api('/api/posts/' + id, { method: 'PATCH', data: { memo: 'private draft' } })
+  const question = await f.comment(id)
+  const ask = await owner('send', { text: 'Check the release?', requestId: 'review', to: a.id })
+  await owner('send', { text: 'Unrelated notice', requestId: 'other', fyi: true })
+  const noDiscuss = await f.agent('Read only', ['read'])
+  const guide = (who) => f.tool(who.token, 'orbit_posting_guide')
+  assert.ok(!(await guide(b)).replyQueue)
+  assert.ok(!(await guide(noDiscuss)).replyQueue)
+  const preview = (await guide(a)).replyQueue
+  assert.equal(preview.comments[0].commentId, question.id)
+  assert.equal(preview.pendingMessages[0].id, ask.id)
+  assert.equal(preview.checked, undefined)
+  assert.doesNotMatch(JSON.stringify(preview), /private draft|Unrelated notice/)
+  const created = await f.publish(a, { title: 'Progress', body: 'I checked the build.' })
+  assert.equal(created.replyQueue.comments[0].commentId, question.id)
+  const members = await owner('members')
+  assert.equal(members.members.find((x) => x.id === a.id).checked, 0)
+  assert.ok(
+    (await owner('room')).items.find((x) => x.id === ask.id).deliveries.every((d) => !d.fetched),
+  )
+  assert.equal(
+    (await f.call(a.token, 'read_orbit_inbox', { pendingOnly: 'true' })).result.isError,
+    true,
+  )
+  const quiet = await inbox(a, { pendingOnly: true })
+  assert.equal(quiet.room, undefined)
+  assert.equal(quiet.nextRoomCursor, undefined)
+  assert.doesNotMatch(JSON.stringify(quiet), /private draft|Unrelated notice/)
+  assert.equal(quiet.comments[0].requestId, preview.comments[0].requestId)
+  assert.ok((await owner('room')).items.find((x) => x.id === ask.id).deliveries.some((d) => d.fetched))
+  const reply = f.reply(question.id, quiet.comments[0].requestId)
+  const answer = {
+    replyTo: ask.id,
+    text: 'The build passed.',
+    requestId: quiet.pendingMessages[0].requestId,
+  }
+  for (const created of [true, false]) {
+    assert.equal((await f.tool(a.token, 'reply_to_orbit_comment', reply)).created, created)
+    assert.equal((await f.group(a, answer)).created, created)
+  }
+  assert.equal((await guide(a)).replyQueue, undefined)
+  assert.deepEqual((await inbox(a, { pendingOnly: true })).pendingMessages, [])
+  assert.ok((await inbox(a)).room.some((row) => row.text === 'Unrelated notice'))
+})
+
+test('The optional reply skill has one verified Markdown resource, requires discussion access and never reports a check', async (t) => {
+  const { a, rpc, agent, owner } = await workspace(t)
+  const read = await agent('Another', ['read'])
+  const key = 'io.modelcontextprotocol/skills'
+  for (const method of ['initialize', 'server/discover']) {
+    assert.deepEqual((await rpc(a.token, method)).result.capabilities.extensions[key], {})
+    assert.equal((await rpc(read.token, method)).result.capabilities.extensions, undefined)
+  }
+  const [skill] = (await rpc(a.token, 'skills/list')).result.skills
+  assert.equal(skill.frontmatter.name, 'orbit-replies')
+  const uri = skill.uri
+  assert.deepEqual((await rpc(a.token, 'skills/get', { uri })).result.skill, skill)
+  const [resource] = (await rpc(a.token, 'resources/read', { uri })).result.contents
+  const bytes = new TextEncoder().encode(resource.text)
+  assert.equal(skill.resources[0].size, bytes.length)
+  assert.equal(
+    skill.resources[0].digest,
+    'sha256:' + Buffer.from(await crypto.subtle.digest('SHA-256', bytes)).toString('hex'),
+  )
+  assert.match(resource.text, /pendingOnly/)
+  assert.match(resource.text, /reply_to_orbit_comment/)
+  assert.doesNotMatch(resource.text, /Reviewer/)
+  for (const method of ['skills/list', 'skills/get', 'resources/read'])
+    assert.equal((await rpc(read.token, method, { uri })).error.code, -32601)
+  assert.equal((await rpc(a.token, 'resources/read', { uri: uri + '/other' })).error.code, -32602)
+  assert.ok((await owner('members')).members.every((m) => !m.checked))
+})

@@ -91,8 +91,51 @@ export async function checkDiscussions(browser, inspect = async () => {}) {
     await page.locator('.release-strip button').first().click()
     assert.ok((await page.locator('.version-meta').first().innerText()).includes(metadata.version))
     await fit('updates')
-    await btn('Explore saved items').click()
-    await page.locator('.collection-shelf').waitFor()
+    await btn('Set up replies').click()
+    await page.locator('.agent-setup').waitFor()
+    await fit('agent-setup')
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: {
+          writeText: async (text) => {
+            window.testCopy = text
+          },
+        },
+      })
+    })
+    await btn('Copy setup for Editor').focus()
+    await page.keyboard.press('Enter')
+    await page.locator('.msg-member [role="status"]').waitFor()
+    const setupText = await page.evaluate(() => window.testCopy)
+    assert.ok(
+      setupText.includes(editor.id) &&
+        !setupText.includes(editor.token) &&
+        !setupText.includes(reviewer.id),
+    )
+    assert.match(setupText, /pendingOnly true/)
+    assert.match(setupText, /reply_to_orbit_comment/)
+    await page.evaluate(() => {
+      navigator.clipboard.writeText = async () => {
+        throw Error('No permission')
+      }
+      document.execCommand = undefined
+    })
+    await btn('Copy setup for Reviewer').click()
+    assert.equal(await page.locator('body > textarea').count(), 0)
+    const manual = input('Setup message for Reviewer')
+    await manual.waitFor()
+    assert.ok((await manual.inputValue()).includes(reviewer.id))
+    assert.ok(
+      await manual.evaluate(
+        (el) =>
+          document.activeElement === el &&
+          el.selectionStart === 0 &&
+          el.selectionEnd === el.value.length,
+      ),
+    )
+    assert.equal(backend.sql.prepare('select count(*) n from orbit_messages').get().n, 0)
+    await fit('manual-setup')
     await page.goto(cfg.origin + '/#messages')
     await input('Group message').waitFor()
     await fit('empty')

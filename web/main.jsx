@@ -634,7 +634,22 @@ function App() {
   const chain = useRef(new Map())
   const update = useCallback((r) => {
     if (r.bookmarks) set((d) => ({ ...d, bookmarks: r.bookmarks }))
-    if (r.postActivity) set((d) => ({ ...d, postActivity: { ...d.postActivity, ...r.postActivity } }))
+    if (r.postActivity)
+      set((d) => {
+        const postActivity = { ...d.postActivity }
+        for (const [id, entry] of Object.entries(r.postActivity)) {
+          const previous = postActivity[id]
+          // A late read receipt must not overwrite a newer append-only thread.
+          if (
+            previous &&
+            (entry.total < previous.total ||
+              (entry.total === previous.total && entry.unread > previous.unread))
+          )
+            continue
+          postActivity[id] = entry
+        }
+        return { ...d, postActivity }
+      })
     if (r.post)
       set((d) => ({
         ...d,

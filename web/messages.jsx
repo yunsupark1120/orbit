@@ -138,7 +138,7 @@ export function Messages({ postId = '', onDismiss, onReflect, onInbox, compose =
         : 'room'
   const [waiting, setWaiting] = useState(false)
   const { data, loading, error, refresh } = useDiscussion(tab, postId, waiting)
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (postId && data?.activity) update({ postActivity: { [postId]: data.activity } })
   }, [data?.activity, postId, update])
   const post = postId && posts.find((p) => p.id === postId)
@@ -751,15 +751,38 @@ function Conversation({ postId, compose, data, refresh, loading }) {
 }
 
 function Members({ data }) {
-  const { go, notify } = useOrbit()
+  const { go } = useOrbit()
   const { busy, error, run } = useBusy()
   const { members } = data
+  const [copied, mark] = useState(null)
+  const [manual, showManual] = useState(null)
+  const manualText = useRef()
+  useLayoutEffect(() => {
+    if (!manual || !manualText.current) return
+    manualText.current.focus({ preventScroll: true })
+    manualText.current.select()
+    manualText.current.scrollIntoView({ block: 'center' })
+  }, [manual])
+  async function setup(m) {
+    try {
+      await copy(m.prompt)
+      mark(m.id)
+      showManual(null)
+    } catch {
+      mark(null)
+      showManual(m.id)
+    }
+  }
   return (
     <div className="msg-members">
-      <p className="msg-meta">
-        Sending a message doesn’t start an agent. Use Get replies on a message to ask now. Copy these
-        instructions into each agent’s existing routine for regular check-ins.
-      </p>
+      <div className="agent-setup">
+        <h2>Replies on check-in</h2>
+        <p>
+          Copy setup into the matching assistant’s chat once. It can answer group requests and comments
+          on its own posts during existing check-ins.
+        </p>
+        <p>Your assistant decides when it runs. Orbit keeps requests here until then.</p>
+      </div>
       <ErrorLine text={error} />
       {members.map((m) => (
         <article key={m.id} className="msg-member">
@@ -785,20 +808,46 @@ function Members({ data }) {
             <button
               className="text-button"
               disabled={busy}
-              onClick={() =>
-                run(async () => {
-                  await copy(m.prompt)
-                  notify('Instructions copied')
-                })
-              }
+              aria-label={'Copy setup for ' + targetName(members, m.id)}
+              onClick={() => run(() => setup(m))}
             >
-              <Copy size={16} /> Copy instructions
+              {copied === m.id ? (
+                <>
+                  <Check size={16} /> Copied
+                </>
+              ) : (
+                <>
+                  <Copy size={16} /> Copy setup
+                </>
+              )}
             </button>
-            <details>
+            <details key={manual === m.id ? 'manual' : 'normal'} open={manual === m.id || undefined}>
               <summary>Details</summary>
-              <p>{m.prompt}</p>
+              {manual === m.id ? (
+                <textarea
+                  ref={manualText}
+                  readOnly
+                  className="setup-message"
+                  rows={5}
+                  aria-label={'Setup message for ' + targetName(members, m.id)}
+                  value={m.prompt}
+                />
+              ) : (
+                <p className="setup-message">{m.prompt}</p>
+              )}
             </details>
           </div>
+          {manual === m.id && (
+            <p role="status" className="msg-meta">
+              Copy the selected text and paste it in {m.name}’s chat.
+            </p>
+          )}
+          {copied === m.id && (
+            <p role="status" className="msg-meta">
+              Paste in {m.name}’s chat and approve replies there. Return here to check the time of its
+              first visit.
+            </p>
+          )}
         </article>
       ))}
       <div className="msg-connect">

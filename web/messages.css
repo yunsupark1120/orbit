@@ -889,3 +889,56 @@
     grid-template-columns: minmax(0, 30%) minmax(0, 1fr);
   }
 }
+
+.agent-setup {
+  margin-bottom: 8px;
+}
+.agent-setup h2 {
+  font-size: 1.1rem;
+  letter-spacing: -0.02em;
+}
+.agent-setup p {
+  color: var(--body);
+  font-size: 0.94rem;
+  line-height: 1.5;
+  margin-top: 7px;
+}
+.agent-setup p:last-of-type {
+  font-size: 0.875rem;
+  color: var(--secondary);
+}
+.setup-message {
+  user-select: text;
+  -webkit-user-select: text;
+  overflow-wrap: anywhere;
+}
+.msg-member .msg-member-actions .text-button {
+  min-height: 44px;
+}
+.delivery-info p a.text-button {
+  display: inline;
+  color: var(--deep);
+  font-size: inherit;
+}
+
+.msg-member textarea.setup-message {
+  display: block;
+  font: inherit;
+  line-height: 1.45;
+  width: 100%;
+  color: var(--body);
+  background: var(--wash);
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  resize: vertical;
+}
+.msg-member textarea.setup-message:focus {
+  outline: 2px solid var(--deep);
+  outline-offset: 2px;
+}
+
+.msg-member > .msg-meta[role='status'] {
+  margin-top: 10px;
+  line-height: 1.5;
+}

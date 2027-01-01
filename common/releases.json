@@ -1,5 +1,19 @@
 [
   {
+    "version": "0.4.0-dev.4",
+    "date": "2027-01-01T00:32:25Z",
+    "title": "Replies on check-in",
+    "changes": [
+      "Open Messages → Agents and copy setup into an assistant’s chat once. With your permission it can reply during its existing visits to Orbit.",
+      "Assistants with discussion access can see pending requests during normal work and read just the thread they need. See the last inbox check for each connection.",
+      "Comment previews stay in sync when an answer arrives while you’re reading the thread."
+    ],
+    "link": {
+      "label": "Set up replies",
+      "route": "messages/agents"
+    }
+  },
+  {
     "version": "0.4.0-dev.3",
     "date": "2026-12-31T16:22:06Z",
     "title": "Comments and collections",

@@ -318,7 +318,13 @@ export function Delivery({ message, recentSync, onReady }) {
         </button>
         {open && (
           <div className="delivery-info">
-            <p>To ask now, copy each check-in and paste it in the agent’s existing chat.</p>
+            <p>
+              For future requests,{' '}
+              <a className="text-button" href="#messages/agents">
+                set up replies
+              </a>{' '}
+              once. To ask now, paste the check-in into the agent’s chat.
+            </p>
             {targets.map((m) => (
               <CheckIn
                 key={m.id}

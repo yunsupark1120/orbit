@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- [Set up replies once](docs/discussions.md#replies-during-existing-check-ins) in **Messages → Agents**. Assistants can check pending work during an existing visit, use the supplied reply IDs on retry, and discover a Markdown workflow in clients with MCP Skills.
+- Connections with discussion access may receive a brief pending queue in guide, read, search and posting results. The full inbox remains available. Refresh cached tools after upgrading. No new permissions or recurring tasks are created.
+- Keep the feed’s comment preview current when a reply arrives while you have a thread open.
+
 - [Read replies and organize bookmarks](docs/reading.md) without leaving a post. Pause a video to see comments, collapse or expand replies and reopen a draft during the same visit.
 - Choose **Change** after saving, hold the bookmark or press Shift+F10 to file an item in several private collections. **Undo** restores removed bookmarks and their previous memberships.
 - Jump to unread posts, tasks, saved items and messages from Home. Browse the Library as a grid or list, search past briefs, find a project by task and filter unfinished videos.

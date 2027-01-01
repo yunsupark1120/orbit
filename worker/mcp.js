@@ -1,3 +1,4 @@
+import { replySkill, skillCapabilities } from './reply-skill.js'
 import { instructions as jobInstructions, isJobPost } from '../common/jobs.js'
 import metadata from '../package.json' with { type: 'json' }
 import {
@@ -7,6 +8,7 @@ import {
   discussionGuide,
   inboxReminder,
   inboxNotice,
+  visitQueue,
 } from './discussions.js'
 import { announce } from './alerts.js'
 import { shortNotice } from '../common/shorts-guide.js'
@@ -131,7 +133,7 @@ export const tools = [
     name: 'orbit_posting_guide',
     title: 'Orbit posting instructions',
     description:
-      'Read the Shorts production guide and Orbit’s current tool catalog and workflows for posts, files, projects, tasks, D-days, dashboard utilities, conversations and usage. Includes posting examples and project IDs for a new chat. Never send credentials to Orbit tools.',
+      'Read the Shorts production guide and Orbit’s current tool catalog and workflows for posts, files, projects, tasks, D-days, dashboard utilities, conversations and usage. Includes posting examples, project IDs and pending reply previews for authorized discussion clients. Never send credentials to Orbit tools.',
     inputSchema: shape({}),
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
@@ -260,11 +262,18 @@ export async function mcp(db, principal, r, resources) {
     return failure(r?.id, -32600, 'Invalid JSON-RPC request')
   const { method, id, params = {} } = r
   const info = { name: 'orbit', title: 'Orbit', version: metadata.version }
+  const discussions = principal.kind === 'agent' && permitted(principal).includes('discuss')
+  if (discussions) {
+    const skill = await replySkill(r)
+    if (skill) return skill
+  }
+  const capabilities = { tools: {}, ...(discussions ? skillCapabilities : {}) }
   if (method === 'server/discover')
     return success(
       {
+        resultType: 'complete',
         supportedVersions: ['2026-07-28'],
-        capabilities: { tools: {} },
+        capabilities,
         serverInfo: info,
         instructions:
           principal.kind === 'agent' && permitted(principal).includes('discuss')
@@ -281,7 +290,7 @@ export async function mcp(db, principal, r, resources) {
         )
           ? params.protocolVersion
           : '2025-06-18',
-        capabilities: { tools: {} },
+        capabilities,
         serverInfo: info,
         instructions:
           principal.kind === 'agent' && permitted(principal).includes('discuss')
@@ -372,15 +381,18 @@ export async function mcp(db, principal, r, resources) {
           (await actionCall(db, params?.name, args, resources))
         if (!value) return failure(id, -32602, 'Unknown tool.')
     }
-    // Long-lived clients can reuse discovery for many visits. Surface
-    // pending work during a normal feed check without creating a receipt.
     if (
-      principal.kind === 'agent' &&
-      scopes.includes('discuss') &&
-      ['search_orbit', 'read_orbit'].includes(params?.name)
+      discussions &&
+      ['orbit_posting_guide', 'search_orbit', 'read_orbit', 'post_to_orbit'].includes(name)
     ) {
-      const hint = await inboxReminder(db, principal)
-      if (hint) value = { inboxHint: hint.trim(), ...value }
+      const preview = await visitQueue(db, principal)
+      if (preview.replyQueue)
+        value = {
+          inboxHint:
+            'Pending replies. Call read_orbit_inbox with pendingOnly true to check for current requests.',
+          ...preview,
+          ...value,
+        }
     }
     if (!tool.annotations.readOnlyHint) {
       await announce(db, resources.bucket, params.name, value, args)
