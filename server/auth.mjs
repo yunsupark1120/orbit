@@ -153,12 +153,21 @@ export function loginPage(sql, next = '', message = '', cloud = false) {
   const step = setupStep(sql)
   if (step !== 'complete') return setupPage(isTrial(sql) ? 'trial' : step)
   return page(
-    'Welcome back',
-    '<p>Sign in with the owner key you saved during setup.</p><form method="post" action="/auth/login"><input type="hidden" name="next" value="' +
+    cloud ? (next === '/import' ? 'Sign in to import' : 'Sign in to Orbit') : 'Welcome back',
+    (cloud
+      ? '<p>Use the password you saved as <code>ORBIT_OWNER_KEY</code> in Cloudflare.</p>'
+      : '<p>Sign in with the owner key you saved during setup.</p>') +
+      '<form method="post" action="/auth/login"><input type="hidden" name="next" value="' +
       escape(next) +
       '"><label for="secret">Owner key</label><input required type="password" id="secret" name="secret" autocomplete="current-password" autofocus maxlength="150">' +
       (message ? '<p role="alert">' + escape(message) + '</p>' : '') +
-      '<button>Open Orbit</button></form><p><small>' +
+      '<button>' +
+      (cloud && next === '/import' ? 'Continue to import' : 'Open Orbit') +
+      '</button></form>' +
+      (cloud && !next
+        ? '<p><a href="/import">Moving from another Orbit? Import your archive</a></p>'
+        : '') +
+      '<p><small>' +
       (cloud
         ? 'Lost your key? Change the ORBIT_OWNER_KEY secret in Cloudflare Worker settings.'
         : 'Lost your key? Restore access on your server with <code>npm run admin -- rotate</code>.') +
@@ -173,9 +182,12 @@ export async function login(req, sql, cfg) {
   must(owner, 'Finish owner setup first.', 409)
   if (!timingSafeEqual(Buffer.from(owner), Buffer.from(digest((data.get('secret') || '').trim()))))
     return loginPage(sql, next, 'That owner key didn’t match.', cfg.cloud)
-  return redirect(/^\/oauth\/authorize\?[^\\\s#]*$/.test(next) ? next : '/', {
-    'set-cookie': openSession(sql, cfg),
-  })
+  return redirect(
+    (cfg.cloud && next === '/import') || /^\/oauth\/authorize\?[^\\\s#]*$/.test(next) ? next : '/',
+    {
+      'set-cookie': openSession(sql, cfg),
+    },
+  )
 }
 export function openSession(sql, cfg) {
   const token = random()

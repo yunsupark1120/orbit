@@ -1,4 +1,4 @@
-import { session, safeHeaders, json } from '../server/auth.mjs'
+import { loginPage, session, safeHeaders, json } from '../server/auth.mjs'
 import { createHash } from 'node:crypto'
 export const tables = [
   'posts',
@@ -15,10 +15,10 @@ export const tables = [
 ]
 const hash = (data) => createHash('sha256').update(new Uint8Array(data)).digest('hex')
 const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Import · Orbit</title>
-<style>body{font:17px/1.55 system-ui;color:#282434;max-width:32rem;margin:10vh auto;padding:1rem}button,input{display:block;margin:1rem 0;font:inherit;max-width:100%}button{background:#5935c8;color:white;border:none;padding:.7rem 1.2rem;border-radius:12px}a{color:#5935c8}progress{width:100%}</style>
+<style>body{font:17px/1.55 system-ui;color:#282434;max-width:32rem;margin:10vh auto;padding:1rem}button,input{box-sizing:border-box;display:block;margin:1rem 0;font:inherit;max-width:100%}button{background:#5935c8;color:white;border:none;padding:.7rem 1.2rem;border-radius:12px}a{color:#5935c8}progress{width:100%}</style>
 <a href="/">← Orbit</a><h1>Import your Orbit</h1>
 <p>Use a trusted .orbit file in an empty dashboard. Keep this tab open. To resume, select the same file again. Agent access and billing are excluded.</p>
-<label>Private archive<input type="file" accept=".orbit" id="file"></label><button id="start">Import</button><progress id="meter" value="0"></progress><p id="status" role="status"></p>
+<label>Private archive<input type="file" accept=".orbit" id="file"></label><button id="start">Import</button><progress aria-label="Media transfer" id="meter" value="0"></progress><p id="status" role="status"></p>
 <script type="module">
 const input=document.querySelector('#file'),button=document.querySelector('#start'),status=document.querySelector('#status'),meter=document.querySelector('#meter')
 async function send(path,body){
@@ -29,10 +29,11 @@ async function send(path,body){
 button.onclick=async()=>{
  const file=input.files[0]
  if(!file){status.textContent='Choose your archive first.';return}
- button.disabled=true
+ button.disabled=true;input.disabled=true;meter.value=0
  try{
+ if(file.size<4)throw Error('Choose a complete .orbit file.')
  const n=new DataView(await file.slice(0,4).arrayBuffer()).getUint32(0)
- if(n>4000000)throw Error('Invalid archive header.')
+ if(n<1||n>4000000||n+4>file.size)throw Error('Invalid archive header.')
  const header=file.slice(4,n+4),manifest=JSON.parse(await header.text())
  let offset=n+4
  if(manifest.format!==1||offset+manifest.files.reduce((n,f)=>n+f.size,0)!==file.size)throw Error('Check the archive length.')
@@ -48,7 +49,10 @@ button.onclick=async()=>{
  await send(id+'/finish',header)
  meter.value=meter.max
  status.textContent='Imported '+manifest.rows.posts.length+' posts and '+manifest.files.length+' files. Return to Orbit to review them.'
- }catch(e){status.textContent=e.message;button.disabled=false}
+ }catch(e){
+ status.textContent=e instanceof SyntaxError?'This file is not a valid Orbit archive. Choose the original .orbit file.':e instanceof TypeError?'Import interrupted. Check your connection and select the original archive to resume.':e.message
+ button.disabled=false;input.disabled=false;button.textContent='Retry import'
+ }
 }
 </script></html>`
 
@@ -56,7 +60,9 @@ export async function transfer(req, data, storage) {
   const { sql, BUCKET } = data
   const url = new URL(req.url)
   if (!session(req, sql, { secure: true }))
-    return new Response('Sign in at the dashboard first.', { status: 401 })
+    return req.method === 'GET' && url.pathname === '/import'
+      ? loginPage(sql, '/import', '', true)
+      : json({ error: 'Sign in again, then reopen Import and select the same file.' }, 401)
   if (req.method === 'GET' && url.pathname === '/import')
     return new Response(html, {
       headers: {
@@ -75,8 +81,22 @@ export async function transfer(req, data, storage) {
   const op = url.pathname.slice('/import/'.length)
   const bytes = await req.arrayBuffer()
   const empty = () => tables.every((t) => !sql.prepare('SELECT 1 FROM ' + t + ' LIMIT 1').get())
-  const conflict = () => json({ error: 'Import needs an empty Orbit and the original archive.' }, 409)
-  if (!empty()) return conflict()
+  const conflict = () =>
+    json(
+      {
+        error:
+          'Check the archive and its size limits. Resume an interrupted transfer with the same file.',
+      },
+      409,
+    )
+  if (!empty())
+    return json(
+      {
+        error:
+          'This dashboard already has content. Import into an empty Orbit to avoid overwriting existing records.',
+      },
+      409,
+    )
   sql.exec(
     'CREATE TABLE IF NOT EXISTS orbit_import (id TEXT PRIMARY KEY,files TEXT);CREATE TABLE IF NOT EXISTS orbit_received (pos INTEGER PRIMARY KEY)',
   )

@@ -89,3 +89,50 @@ test('Cloudflare transfer requires the owner, checks bytes, resumes, and rejects
   assert.equal((await submit(id + '/finish', header)).status, 200)
   assert.equal((await submit('begin', header)).status, 409)
 })
+
+test('Cloudflare setup stays locked and never echoes a secret or offers public owner registration', async () => {
+  const { setupResponse } = await import('../cloudflare/setup.js')
+  const req = (path) => new Request('https://dashboard.example.org' + path)
+  const HOME = {
+    idFromName() {
+      throw Error('Do not open storage')
+    },
+    get() {},
+  }
+  for (const key of ['', 'too-short-for-a-password', 'a'.repeat(151)]) {
+    const env = { HOME, ORBIT_OWNER_KEY: key }
+    const r = setupResponse(req('/'), env)
+    assert.equal(r.status, 503)
+    assert.match(r.headers.get('cache-control'), /no-store/)
+    const html = await r.text()
+    assert.match(html, /Variables and Secrets/)
+    assert.doesNotMatch(html, /<input|<form/)
+    if (key) assert.ok(!html.includes(key))
+    const api = setupResponse(req('/api/start'), env)
+    assert.equal(api.status, 503)
+    assert.match((await api.json()).error, /ORBIT_OWNER_KEY/)
+  }
+  const key = 'x'.repeat(48)
+  assert.match(await setupResponse(req('/'), { ORBIT_OWNER_KEY: key }).text(), /HOME/)
+  assert.equal(setupResponse(req('/'), { HOME, ORBIT_OWNER_KEY: key }), null)
+})
+test('Cloud import sign-in returns to the importer only for the exact allowed path', async (t) => {
+  const { login } = await import('../server/auth.mjs')
+  const { data, storage } = fixture(t)
+  data.sql.prepare("INSERT INTO credentials VALUES('owner',?)").run(digest('example'))
+  const entry = await transfer(new Request('https://example.org/import'), data, storage)
+  assert.match(await entry.text(), /Continue to import/)
+  for (const [next, cloud, want] of [
+    ['/import', true, '/import'],
+    ['/import', false, '/'],
+    ['//other.test', true, '/'],
+    ['/import/other', true, '/'],
+  ]) {
+    const req = new Request('https://example.org/auth/login', {
+      method: 'POST',
+      body: new URLSearchParams({ secret: 'example', next }),
+    })
+    const res = await login(req, data.sql, { secure: true, cloud })
+    assert.equal(res.headers.get('location'), want)
+  }
+})

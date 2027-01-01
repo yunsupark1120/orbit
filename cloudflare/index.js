@@ -1,3 +1,4 @@
+import { setupResponse } from './setup.js'
 import { transfer } from './transfer.js'
 import app from '../dist/server/index.js'
 import schema from '../dist/schema.js'
@@ -51,12 +52,8 @@ export class OrbitHome {
 }
 export default {
   async fetch(req, env) {
-    const key = env.ORBIT_OWNER_KEY?.trim()
-    if (!key || key.startsWith('#') || key.length < 32 || key.length > 150)
-      return new Response(
-        'Set a unique random ORBIT_OWNER_KEY secret (32–150 characters) in your Worker settings before opening Orbit.',
-        { status: 503 },
-      )
+    const setup = setupResponse(req, env)
+    if (setup) return setup
     const url = new URL(req.url)
     if (!['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method))
       return new Response(null, { status: 405 })

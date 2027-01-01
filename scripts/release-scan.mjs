@@ -44,7 +44,7 @@ const allowedRoot = new Set([
   'compose.yaml',
   '.dockerignore',
   '.gitignore',
-  '.env.example',
+  'node.env.example',
   '.dev.vars.example',
   'wrangler.jsonc',
   '.editorconfig',

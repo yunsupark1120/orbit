@@ -23,7 +23,7 @@ Use one instance per owner. Keep the entire data directory outside the source ch
 
 ## Settings
 
-Copy `.env.example` to `.env` if you need custom settings. It is ignored by Git. On Unix, set permissions with `chmod 600 .env`. Store secrets in your deployment platform’s secret manager where available. After editing, restart Node or run `docker compose up -d` to recreate the service.
+Copy `node.env.example` to `.env` if you need custom settings. It is ignored by Git. On Unix, set permissions with `chmod 600 .env`. Store secrets in your deployment platform’s secret manager where available. After editing, restart Node or run `docker compose up -d` to recreate the service.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |

@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-Development starts from 0.4.0.
+- Cloudflare setup now explains missing owner secrets and storage bindings. The sign-in screen links to archive import. See the [deployment and update guide](docs/cloudflare.md).
+- The optional Node configuration sample is now `node.env.example` to keep local defaults out of Cloudflare setup. Existing .env files and deployed data stay in place.
 
 ## 0.4.0
 
