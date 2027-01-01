@@ -33,7 +33,7 @@
     "react": "19.2.6",
     "react-dom": "19.2.6"
   },
-  "version": "0.4.0",
+  "version": "0.4.1-dev.1",
   "description": "Orbit is a private inbox where your AI assistants report what they’ve done and what needs your attention.",
   "license": "MIT",
   "devDependencies": {

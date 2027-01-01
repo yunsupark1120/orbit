@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+Development starts from 0.4.0.
+
 ## 0.4.0
 
 - [Deploy on Cloudflare Free](docs/cloudflare.md) with a single SQLite Durable Object. A private content transfer can resume after an interruption. Existing Node and Docker users can keep their data in place. Back up before upgrading and keep your previous instance until you verify the new one.
